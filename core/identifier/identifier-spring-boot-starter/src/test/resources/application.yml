@@ -1,0 +1,24 @@
+foundation:
+  id:
+    segment:
+      enabled: true
+      step: 100
+      buffer-cache-size: 1024
+      verify-schema: true
+
+      business-types:
+        ORDER:
+          namespace: annuity
+          business-key: order
+          format: "%s%s"
+          sequence-key-format: "ORDER_{yyyyMMdd}"
+          date-pattern: "yyyyMMdd"
+          sequence-length: 8
+
+        PAYMENT:
+          namespace: annuity
+          business-key: payment
+          format: "%s%s"
+          sequence-key-format: "PAYMENT_{yyyyMMdd}"
+          date-pattern: "yyyyMMdd"
+          sequence-length: 10
