@@ -4,36 +4,12 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatNullPointerException;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.entry;
+import static org.assertj.core.api.Assertions.*;
 
-/** BaseException 体系契约：身份与动态信息分离、对外话术与运维话术分离。 */
+/**
+ * BaseException 体系契约：身份与动态信息分离、对外话术与运维话术分离。
+ */
 class BaseExceptionContractTest {
-
-  enum TestErrors implements ErrorDefinition {
-    BUSINESS("TEST.001", "业务出错了"),
-    SYSTEM("TEST.002", "系统开小差了");
-
-    private final String code;
-    private final String message;
-
-    TestErrors(String code, String message) {
-      this.code = code;
-      this.message = message;
-    }
-
-    @Override
-    public String code() {
-      return code;
-    }
-
-    @Override
-    public String message() {
-      return message;
-    }
-  }
 
   @Test
   void businessExceptionExposesDefinitionCodeAndErrorInfo() {
@@ -116,5 +92,28 @@ class BaseExceptionContractTest {
   @Test
   void errorDefinitionErrorInfoJoinsCodeAndMessage() {
     assertThat(TestErrors.BUSINESS.errorInfo()).isEqualTo("[TEST.001] 业务出错了");
+  }
+
+  enum TestErrors implements ErrorDefinition {
+    BUSINESS("TEST.001", "业务出错了"),
+    SYSTEM("TEST.002", "系统开小差了");
+
+    private final String code;
+    private final String message;
+
+    TestErrors(String code, String message) {
+      this.code = code;
+      this.message = message;
+    }
+
+    @Override
+    public String code() {
+      return code;
+    }
+
+    @Override
+    public String message() {
+      return message;
+    }
   }
 }

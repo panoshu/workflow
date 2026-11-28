@@ -7,7 +7,9 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 错误码契约：全局唯一、格式稳定、话术可用。 */
+/**
+ * 错误码契约：全局唯一、格式稳定、话术可用。
+ */
 class IdErrorsTest {
 
   @Test

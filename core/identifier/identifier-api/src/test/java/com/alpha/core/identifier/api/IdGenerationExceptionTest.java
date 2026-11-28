@@ -6,7 +6,9 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
-/** IdGenerationException 对 SystemException 语义的沿用：错误码、脱敏展示、cause 与上下文。 */
+/**
+ * IdGenerationException 对 SystemException 语义的沿用：错误码、脱敏展示、cause 与上下文。
+ */
 class IdGenerationExceptionTest {
 
   @Test

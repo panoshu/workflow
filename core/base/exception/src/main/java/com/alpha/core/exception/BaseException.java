@@ -100,7 +100,7 @@ public abstract class BaseException extends RuntimeException {
   public String logMessage() {
     StringBuilder builder = new StringBuilder(errorDefinition.errorInfo());
     if (logDetail != null && !logDetail.isBlank()) {
-      builder.append(" | LogDetail: [").append(logDetail).append("]");
+      builder.append(" | LogDetail: ").append(logDetail);
     }
     if (!logContext.isEmpty()) {
       builder.append(" | Context: ").append(logContext);

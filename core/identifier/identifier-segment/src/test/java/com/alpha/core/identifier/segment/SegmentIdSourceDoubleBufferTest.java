@@ -6,11 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
 import java.util.stream.LongStream;
 
@@ -25,6 +21,16 @@ import static org.junit.jupiter.api.Assertions.fail;
  * LRU 淘汰浪费余号而不重号。
  */
 class SegmentIdSourceDoubleBufferTest {
+
+  private static void awaitUntil(BooleanSupplier condition) throws InterruptedException {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    while (!condition.getAsBoolean()) {
+      if (System.nanoTime() >= deadline) {
+        fail("condition not met within 5s");
+      }
+      Thread.sleep(5);
+    }
+  }
 
   @Test
   void idsAcrossManySegmentsAreContiguousWithoutOverlap() {
@@ -177,16 +183,6 @@ class SegmentIdSourceDoubleBufferTest {
       assertThatThrownBy(() -> source.nextLong("order", -1)).isInstanceOf(IdGenerationException.class);
       assertThatThrownBy(() -> new SegmentIdSource(new TestAllocators.Counting(), 0))
           .isInstanceOf(IdGenerationException.class);
-    }
-  }
-
-  private static void awaitUntil(BooleanSupplier condition) throws InterruptedException {
-    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-    while (!condition.getAsBoolean()) {
-      if (System.nanoTime() >= deadline) {
-        fail("condition not met within 5s");
-      }
-      Thread.sleep(5);
     }
   }
 }

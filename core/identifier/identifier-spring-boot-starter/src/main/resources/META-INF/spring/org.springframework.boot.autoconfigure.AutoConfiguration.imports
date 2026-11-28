@@ -1,4 +1,4 @@
-com.alpha.core.identifier.stateless.autoconfigure.IdAutoConfiguration
-com.alpha.core.identifier.stateless.autoconfigure.UlidAutoConfiguration
-com.alpha.core.identifier.stateless.autoconfigure.UuidV7IdAutoConfiguration
-com.alpha.core.identifier.stateless.autoconfigure.SegmentAutoConfiguration
+com.alpha.core.identifier.starter.autoconfigure.IdAutoConfiguration
+com.alpha.core.identifier.starter.autoconfigure.UlidAutoConfiguration
+com.alpha.core.identifier.starter.autoconfigure.UuidV7IdAutoConfiguration
+com.alpha.core.identifier.starter.autoconfigure.SegmentAutoConfiguration

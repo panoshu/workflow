@@ -1,0 +1,15 @@
+alpha:
+  observability:
+    business-id:
+      enabled: true
+      header-name: X-Business-Id
+      write-response-header: true # 必须保持 true，阶段 1 回写 batchId、阶段 2 自动刷新回写 applyId 全靠它
+      include-patterns:
+        - /**
+      exclude-patterns:
+        - /actuator/**
+        - /error
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [trace:%X{trace_id:-},biz:%X{businessId:-}] %logger{36} - %msg%n"

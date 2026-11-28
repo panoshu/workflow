@@ -14,9 +14,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatNullPointerException;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 
 class SegmentIdStrategyTest {
 
@@ -35,21 +33,6 @@ class SegmentIdStrategyTest {
     source = null;
     strategy = null;
   }
-
-  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "order", businessKey = "sales",
-      format = "ORD-%d-%p-%s", sequenceLength = 6, sequenceKeyFormat = "order:sales:%d")
-  private record SalesId(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "order", businessKey = "seq")
-  private record SeqId(Long value) implements Identifier<Long> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "shr", businessKey = "seq",
-      sequenceKeyFormat = "shr:seq")
-  private record RawA(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "shr", businessKey = "seq",
-      sequenceKeyFormat = "shr:seq")
-  private record RawB(String value) implements Identifier<String> { }
 
   private SegmentIdStrategy newStrategy(Map<String, TemporarySegmentDefinition> temporary,
                                         List<IdDescriptor> declared) {
@@ -125,5 +108,24 @@ class SegmentIdStrategyTest {
           .isInstanceOf(IdGenerationException.class);
       assertThatNullPointerException().isThrownBy(() -> new SegmentIdStrategy(local, 10, null));
     }
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "order", businessKey = "sales",
+      format = "ORD-%d-%p-%s", sequenceLength = 6, sequenceKeyFormat = "order:sales:%d")
+  private record SalesId(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "order", businessKey = "seq")
+  private record SeqId(Long value) implements Identifier<Long> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "shr", businessKey = "seq",
+      sequenceKeyFormat = "shr:seq")
+  private record RawA(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "shr", businessKey = "seq",
+      sequenceKeyFormat = "shr:seq")
+  private record RawB(String value) implements Identifier<String> {
   }
 }

@@ -1,10 +1,6 @@
 package com.alpha.core.identifier.segment;
 
-import com.alpha.core.identifier.api.IdAlgorithm;
-import com.alpha.core.identifier.api.IdDefinition;
-import com.alpha.core.identifier.api.IdDescriptor;
-import com.alpha.core.identifier.api.IdGenerationException;
-import com.alpha.core.identifier.api.IdErrors;
+import com.alpha.core.identifier.api.*;
 import com.alpha.core.types.Identifier;
 import org.junit.jupiter.api.Test;
 
@@ -12,9 +8,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SegmentDefinitionTest {
-
-  @IdDefinition(algorithm = IdAlgorithm.ULID)
-  private record UlidBackedId(String value) implements Identifier<String> { }
 
   @Test
   void namespaceAndBusinessKeyAreTrimmed() {
@@ -70,5 +63,9 @@ class SegmentDefinitionTest {
     assertThatThrownBy(() -> SegmentDefinition.from(ulidDescriptor))
         .isInstanceOfSatisfying(IdGenerationException.class,
             e -> assertThat(e.code()).isEqualTo(IdErrors.ID_CONFIG_ERROR.code()));
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.ULID)
+  private record UlidBackedId(String value) implements Identifier<String> {
   }
 }

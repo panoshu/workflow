@@ -6,50 +6,10 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** IdGenerator / IdStrategy 接口默认方法的委托与拒绝行为。 */
+/**
+ * IdGenerator / IdStrategy 接口默认方法的委托与拒绝行为。
+ */
 class IdDefaultMethodsTest {
-
-  @IdDefinition(algorithm = IdAlgorithm.ULID)
-  private record TestId(String value) implements Identifier<String> { }
-
-  private static class RecordingGenerator implements IdGenerator {
-    private Class<?> seenClass;
-    private String seenPrefix;
-    private IdAlgorithm seenAlgorithm;
-    private String seenBizType;
-
-    @Override
-    public <T> T nextId(Class<T> idClass, String prefix) {
-      seenClass = idClass;
-      seenPrefix = prefix;
-      return null;
-    }
-
-    @Override
-    public String nextId(IdAlgorithm algorithm) {
-      seenAlgorithm = algorithm;
-      return "temporary";
-    }
-
-    @Override
-    public String nextId(IdAlgorithm algorithm, String bizType) {
-      seenAlgorithm = algorithm;
-      seenBizType = bizType;
-      return "business";
-    }
-  }
-
-  private static class MinimalStrategy implements IdStrategy {
-    @Override
-    public IdAlgorithm algorithm() {
-      return IdAlgorithm.ULID;
-    }
-
-    @Override
-    public Object generate(IdDescriptor definition, String prefix) {
-      return "generated";
-    }
-  }
 
   @Test
   void nextIdWithoutPrefixDelegatesWithNullPrefix() {
@@ -100,5 +60,48 @@ class IdDefaultMethodsTest {
 
     assertThat(strategy.generateTemporary()).isEqualTo("temporary");
     assertThat(strategy.generateTemporary("ORDER")).isEqualTo("business-ORDER");
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.ULID)
+  private record TestId(String value) implements Identifier<String> {
+  }
+
+  private static class RecordingGenerator implements IdGenerator {
+    private Class<?> seenClass;
+    private String seenPrefix;
+    private IdAlgorithm seenAlgorithm;
+    private String seenBizType;
+
+    @Override
+    public <T> T nextId(Class<T> idClass, String prefix) {
+      seenClass = idClass;
+      seenPrefix = prefix;
+      return null;
+    }
+
+    @Override
+    public String nextId(IdAlgorithm algorithm) {
+      seenAlgorithm = algorithm;
+      return "temporary";
+    }
+
+    @Override
+    public String nextId(IdAlgorithm algorithm, String bizType) {
+      seenAlgorithm = algorithm;
+      seenBizType = bizType;
+      return "business";
+    }
+  }
+
+  private static class MinimalStrategy implements IdStrategy {
+    @Override
+    public IdAlgorithm algorithm() {
+      return IdAlgorithm.ULID;
+    }
+
+    @Override
+    public Object generate(IdDescriptor definition, String prefix) {
+      return "generated";
+    }
   }
 }

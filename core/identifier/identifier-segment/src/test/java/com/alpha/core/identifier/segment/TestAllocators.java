@@ -4,7 +4,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Shared in-memory SegmentAllocator fakes for the segment module tests. */
+/**
+ * Shared in-memory SegmentAllocator fakes for the segment module tests.
+ */
 final class TestAllocators {
 
   private TestAllocators() {
@@ -16,14 +18,13 @@ final class TestAllocators {
    */
   static final class Counting implements SegmentAllocator {
 
-    /** Optional test hook invoked before the cursor advances. */
-    interface Hook {
-      void onCall(int callNumber, boolean fromPreloaderThread) throws Exception;
-    }
-
     private final AtomicInteger calls = new AtomicInteger();
     private final Map<String, Long> cursors = new HashMap<>();
     private volatile Hook hook;
+
+    private static boolean isPreloaderThread() {
+      return Thread.currentThread().getName().contains("foundation-id-preloader");
+    }
 
     void setHook(Hook hook) {
       this.hook = hook;
@@ -58,8 +59,11 @@ final class TestAllocators {
       return cursors.merge(seqKey, (long) step, Long::sum);
     }
 
-    private static boolean isPreloaderThread() {
-      return Thread.currentThread().getName().contains("foundation-id-preloader");
+    /**
+     * Optional test hook invoked before the cursor advances.
+     */
+    interface Hook {
+      void onCall(int callNumber, boolean fromPreloaderThread) throws Exception;
     }
   }
 }

@@ -6,7 +6,9 @@ import com.alpha.core.identifier.api.IdDescriptor;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Constructor;
 
-/** Builds {@link IdDescriptor} instances for test-declared ID records. */
+/**
+ * Builds {@link IdDescriptor} instances for test-declared ID records.
+ */
 final class TestDescriptors {
 
   private TestDescriptors() {

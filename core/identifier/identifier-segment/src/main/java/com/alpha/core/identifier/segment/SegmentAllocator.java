@@ -9,12 +9,12 @@ package com.alpha.core.identifier.segment;
 @FunctionalInterface
 public interface SegmentAllocator {
 
-    /**
-     * 原子地取走一段号段。
-     *
-     * @param seqKey 物理序列键（{@code namespace:businessKey}）
-     * @param step   请求步长，必须为正，且必须与该 seqKey 在数据库首次创建时固定的 step 一致
-     * @return 本段上界（含）；下界为 {@code 返回值 - step + 1}
-     */
-    long nextMaxId(String seqKey, int step);
+  /**
+   * 原子地取走一段号段。
+   *
+   * @param seqKey 物理序列键（{@code namespace:businessKey}）
+   * @param step   请求步长，必须为正，且必须与该 seqKey 在数据库首次创建时固定的 step 一致
+   * @return 本段上界（含）；下界为 {@code 返回值 - step + 1}
+   */
+  long nextMaxId(String seqKey, int step);
 }

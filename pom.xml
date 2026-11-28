@@ -28,6 +28,9 @@
     <lombok.version>1.18.46</lombok.version>
     <bytebuddy.version>1.17.8</bytebuddy.version>
 
+    <retrofit-spring-boot-starter.version>4.2.1</retrofit-spring-boot-starter.version>
+    <rocketmq-spring-boot-starter.version>2.3.6</rocketmq-spring-boot-starter.version>
+
 
     <!-- Plugin Dependency Versions -->
     <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
@@ -38,6 +41,8 @@
 
   <modules>
     <module>core</module>
+    <module>external-service</module>
+    <module>demo-app</module>
   </modules>
 
   <dependencyManagement>
@@ -90,6 +95,16 @@
         <artifactId>jetcache-starter-redis-lettuce</artifactId>
         <version>${jetcache.version}</version>
       </dependency>
+      <dependency>
+        <groupId>org.mapstruct</groupId>
+        <artifactId>mapstruct</artifactId>
+        <version>${mapstruct.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.rocketmq</groupId>
+        <artifactId>rocketmq-spring-boot-starter</artifactId>
+        <version>${rocketmq-spring-boot-starter.version}</version>
+      </dependency>
 
 
       <dependency>
@@ -99,7 +114,17 @@
       </dependency>
       <dependency>
         <groupId>com.alpha</groupId>
+        <artifactId>domain</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
         <artifactId>exception</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>page</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -112,6 +137,27 @@
         <artifactId>web-spring-boot-starter</artifactId>
         <version>${project.version}</version>
       </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>observability-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>observability-spring-boot-starter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>domain-event-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>domain-event-spring-boot-starter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+
 
       <dependency>
         <groupId>com.alpha</groupId>
@@ -137,6 +183,19 @@
         <groupId>com.alpha</groupId>
         <artifactId>identifier-spring-boot-starter</artifactId>
         <version>${project.version}</version>
+      </dependency>
+
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>external-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+
+
+      <dependency>
+        <groupId>com.github.lianjiatech</groupId>
+        <artifactId>retrofit-spring-boot-starter</artifactId>
+        <version>${retrofit-spring-boot-starter.version}</version>
       </dependency>
 
     </dependencies>
@@ -171,6 +230,7 @@
           <configuration>
             <release>${maven.compiler.release}</release>
             <encoding>${project.build.sourceEncoding}</encoding>
+            <parameters>true</parameters>
             <compilerArgs>
               <arg>--enable-preview</arg>
             </compilerArgs>

@@ -1,0 +1,50 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: demo-app
+  datasource:
+    url: jdbc:h2:mem:demo_app_db;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:schema/domain_event.sql
+        - classpath:schema/t_id_generator.sql
+
+alpha:
+  external:
+    trade:
+      base-url: http://localhost:8081
+
+identifier:
+  scan-packages:
+    - com.alpha.demo
+    - com.alpha.demo.domain
+  segment:
+    enabled: true
+    step: 100
+    buffer-cache-size: 1024
+    verify-schema: true
+
+    business-types:
+      ORDER:
+        namespace: annuity
+        business-key: order
+        format: "%s%s"
+        sequence-key-format: "ORDER_{yyyyMMdd}"
+        date-pattern: "yyyyMMdd"
+        sequence-length: 8
+
+logging:
+  file:
+    path: /applog/${spring.application.name}
+    name: ${spring.application.name}.log
+  logback:
+    rollingpolicy:
+      total-size-cap: 1GB
+      max-history: 30

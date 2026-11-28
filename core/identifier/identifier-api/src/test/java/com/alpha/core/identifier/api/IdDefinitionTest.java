@@ -3,23 +3,14 @@ package com.alpha.core.identifier.api;
 import com.alpha.core.types.Identifier;
 import org.junit.jupiter.api.Test;
 
-import java.lang.annotation.Documented;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import java.lang.annotation.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** @IdDefinition 注解契约：运行时可见、仅标注类型、默认值与覆盖行为。 */
+/**
+ * @IdDefinition 注解契约：运行时可见、仅标注类型、默认值与覆盖行为。
+ */
 class IdDefinitionTest {
-
-  @IdDefinition(algorithm = IdAlgorithm.SEGMENT)
-  private record Defaults(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.ULID, namespace = "ns", businessKey = "bk",
-      format = "F%s", sequenceKeyFormat = "K%d", datePattern = "yyyy", sequenceLength = 6)
-  private record Explicit(String value) implements Identifier<String> { }
 
   @Test
   void annotationIsRetainedAtRuntimeAndTargetsTypesOnly() {
@@ -57,5 +48,14 @@ class IdDefinitionTest {
     assertThat(annotation.sequenceLength()).isEqualTo(6);
 
     assertThat(IdDefinition.class.getDeclaredMethod("algorithm").getDefaultValue()).isNull();
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.SEGMENT)
+  private record Defaults(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.ULID, namespace = "ns", businessKey = "bk",
+      format = "F%s", sequenceKeyFormat = "K%d", datePattern = "yyyy", sequenceLength = 6)
+  private record Explicit(String value) implements Identifier<String> {
   }
 }

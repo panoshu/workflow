@@ -17,12 +17,18 @@
     <module>web/web-api</module>
     <module>web/web-spring-boot-starter</module>
     <module>base/types</module>
+    <module>base/domain</module>
     <module>identifier/identifier-api</module>
     <module>identifier/identifier-core</module>
     <module>identifier/identifier-ulid</module>
     <module>identifier/identifier-uuid</module>
     <module>identifier/identifier-segment</module>
     <module>identifier/identifier-spring-boot-starter</module>
+    <module>base/page</module>
+    <module>web/observability-api</module>
+    <module>web/observability-spring-boot-starter</module>
+    <module>event/domain-event-api</module>
+    <module>event/domain-event-spring-boot-starter</module>
   </modules>
 
   <dependencyManagement>

@@ -1,1 +1,1 @@
-com.alpha.core.web.autoconfigure.WebAutoConfiguration
+com.alpha.core.web.starter.autoconfigure.WebAutoConfiguration

@@ -16,9 +16,6 @@ class UlidIdStrategyTest {
 
   private static final String ULID_PATTERN = "[0-7][0-9A-HJKMNP-TV-Z]{25}";
 
-  @IdDefinition(algorithm = IdAlgorithm.ULID)
-  record TestUlidId(String value) implements Identifier<String> { }
-
   private static IdDescriptor descriptor() {
     try {
       IdDefinition annotation = TestUlidId.class.getAnnotation(IdDefinition.class);
@@ -55,5 +52,9 @@ class UlidIdStrategyTest {
       seen.add(strategy.generateTemporary());
     }
     assertThat(seen).hasSize(1000);
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.ULID)
+  record TestUlidId(String value) implements Identifier<String> {
   }
 }

@@ -7,40 +7,12 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatNullPointerException;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 
-/** IdDescriptor 的构造校验、元数据快照与强类型包装行为。 */
+/**
+ * IdDescriptor 的构造校验、元数据快照与强类型包装行为。
+ */
 class IdDescriptorTest {
-
-  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "order", businessKey = "seq",
-      format = "OD%s", sequenceKeyFormat = "ORDER_%d", datePattern = "yyyyMM", sequenceLength = 8)
-  private record SegmentId(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.SEGMENT)
-  private record LongId(Long value) implements Identifier<Long> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.ULID)
-  private record UlidId(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.UUID_V7)
-  private record UuidId(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.ULID, format = "U%s")
-  private record UlidWithFormat(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.ULID, sequenceKeyFormat = "K%d")
-  private record UlidWithSequenceKey(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.ULID, namespace = "ns")
-  private record UlidWithNamespace(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.ULID, businessKey = "bk")
-  private record UlidWithBusinessKey(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.UUID_V7, sequenceLength = 4)
-  private record UuidWithSequenceLength(String value) implements Identifier<String> { }
 
   private static MethodHandle constructor(Class<?> idClass, Class<?> valueType) {
     try {
@@ -59,6 +31,12 @@ class IdDescriptorTest {
     // 值类型校验发生在 wrap 之前，此处只需一个非空 MethodHandle 占位
     return new IdDescriptor(idClass, valueType, idClass.getAnnotation(IdDefinition.class),
         MethodHandles.identity(Object.class));
+  }
+
+  private static void assertFormatError(org.assertj.core.api.ThrowableAssert.ThrowingCallable callable) {
+    assertThatThrownBy(callable)
+        .isInstanceOfSatisfying(IdGenerationException.class,
+            e -> assertThat(e.code()).isEqualTo(IdErrors.ID_FORMAT_ERROR.code()));
   }
 
   @Test
@@ -147,9 +125,40 @@ class IdDescriptorTest {
         });
   }
 
-  private static void assertFormatError(org.assertj.core.api.ThrowableAssert.ThrowingCallable callable) {
-    assertThatThrownBy(callable)
-        .isInstanceOfSatisfying(IdGenerationException.class,
-            e -> assertThat(e.code()).isEqualTo(IdErrors.ID_FORMAT_ERROR.code()));
+  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "order", businessKey = "seq",
+      format = "OD%s", sequenceKeyFormat = "ORDER_%d", datePattern = "yyyyMM", sequenceLength = 8)
+  private record SegmentId(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.SEGMENT)
+  private record LongId(Long value) implements Identifier<Long> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.ULID)
+  private record UlidId(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.UUID_V7)
+  private record UuidId(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.ULID, format = "U%s")
+  private record UlidWithFormat(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.ULID, sequenceKeyFormat = "K%d")
+  private record UlidWithSequenceKey(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.ULID, namespace = "ns")
+  private record UlidWithNamespace(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.ULID, businessKey = "bk")
+  private record UlidWithBusinessKey(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.UUID_V7, sequenceLength = 4)
+  private record UuidWithSequenceLength(String value) implements Identifier<String> {
   }
 }

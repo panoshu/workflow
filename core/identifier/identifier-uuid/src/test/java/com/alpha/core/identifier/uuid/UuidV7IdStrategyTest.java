@@ -17,9 +17,6 @@ class UuidV7IdStrategyTest {
   private static final String UUID_V7_PATTERN =
       "[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 
-  @IdDefinition(algorithm = IdAlgorithm.UUID_V7)
-  record TestUuidId(String value) implements Identifier<String> { }
-
   private static IdDescriptor descriptor() {
     try {
       IdDefinition annotation = TestUuidId.class.getAnnotation(IdDefinition.class);
@@ -70,5 +67,9 @@ class UuidV7IdStrategyTest {
       seen.add(strategy.generateTemporary());
     }
     assertThat(seen).hasSize(1000);
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.UUID_V7)
+  record TestUuidId(String value) implements Identifier<String> {
   }
 }

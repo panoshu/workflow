@@ -6,7 +6,9 @@ import com.alpha.core.identifier.api.IdGenerationException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-/** Single implementation of SEGMENT sequence-key expansion and string formatting. */
+/**
+ * Single implementation of SEGMENT sequence-key expansion and string formatting.
+ */
 public final class SegmentIdFormatter {
 
   public String sequenceKey(SegmentDefinition definition, String prefix, LocalDateTime now) {

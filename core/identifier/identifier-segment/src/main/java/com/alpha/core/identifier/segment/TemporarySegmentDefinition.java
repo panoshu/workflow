@@ -2,7 +2,9 @@ package com.alpha.core.identifier.segment;
 
 import java.time.LocalDateTime;
 
-/** Immutable configuration for one temporary SEGMENT business type. */
+/**
+ * Immutable configuration for one temporary SEGMENT business type.
+ */
 public record TemporarySegmentDefinition(
     String namespace,
     String businessKey,
@@ -28,12 +30,16 @@ public record TemporarySegmentDefinition(
         sequenceKeyFormat, datePattern, sequenceLength);
   }
 
-  /** Compatibility facade; delegates to the shared formatter. */
+  /**
+   * Compatibility facade; delegates to the shared formatter.
+   */
   public String sequenceKey(String prefix, LocalDateTime now) {
     return FORMATTER.sequenceKey(asSegmentDefinition(), prefix, now);
   }
 
-  /** Compatibility facade; delegates to the shared formatter. */
+  /**
+   * Compatibility facade; delegates to the shared formatter.
+   */
   public String format(long sequence, String prefix, LocalDateTime now) {
     return FORMATTER.format(asSegmentDefinition(), sequence, prefix, now);
   }

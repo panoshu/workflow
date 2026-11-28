@@ -4,7 +4,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** 算法枚举是外部契约：常量集合与声明顺序保持稳定。 */
+/**
+ * 算法枚举是外部契约：常量集合与声明顺序保持稳定。
+ */
 class IdAlgorithmTest {
 
   @Test

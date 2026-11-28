@@ -1,29 +1,18 @@
 package com.alpha.core.identifier.core;
 
-import com.alpha.core.identifier.api.IdAlgorithm;
-import com.alpha.core.identifier.api.IdDefinition;
-import com.alpha.core.identifier.api.IdDescriptor;
-import com.alpha.core.identifier.api.IdErrors;
-import com.alpha.core.identifier.api.IdGenerationException;
-import com.alpha.core.identifier.api.IdStrategy;
+import com.alpha.core.identifier.api.*;
 import com.alpha.core.types.Identifier;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatNullPointerException;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 
-/** DispatchingIdGenerator 的分发契约：按算法路由、包装强类型、拒绝非法请求。 */
+/**
+ * DispatchingIdGenerator 的分发契约：按算法路由、包装强类型、拒绝非法请求。
+ */
 class DispatchingIdGeneratorContractTest {
-
-  @IdDefinition(algorithm = IdAlgorithm.ULID)
-  private record TestUlidId(String value) implements Identifier<String> { }
-
-  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "order", businessKey = "seq")
-  private record TestLongId(Long value) implements Identifier<Long> { }
 
   private static IdStrategy fixedStrategy(IdAlgorithm algorithm, Object value) {
     return new IdStrategy() {
@@ -116,5 +105,13 @@ class DispatchingIdGeneratorContractTest {
             e -> assertThat(e.code()).isEqualTo(IdErrors.ID_CONFIG_ERROR.code()));
     assertThatNullPointerException().isThrownBy(() -> generator.nextId((IdAlgorithm) null));
     assertThatNullPointerException().isThrownBy(() -> generator.nextId((IdAlgorithm) null, "ORDER"));
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.ULID)
+  private record TestUlidId(String value) implements Identifier<String> {
+  }
+
+  @IdDefinition(algorithm = IdAlgorithm.SEGMENT, namespace = "order", businessKey = "seq")
+  private record TestLongId(Long value) implements Identifier<Long> {
   }
 }
