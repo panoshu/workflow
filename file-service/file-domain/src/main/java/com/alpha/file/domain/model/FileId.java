@@ -5,9 +5,6 @@ import com.alpha.core.identifier.api.IdAlgorithm;
 import com.alpha.core.identifier.api.IdDefinition;
 import com.alpha.core.types.Identifier;
 
-/**
- * 统一文件标识符：接入 core/identifier 体系，自动使用 UUID_V7 生成。
- */
 @IdDefinition(algorithm = IdAlgorithm.UUID_V7)
 public record FileId(String value) implements Identifier<String> {
 

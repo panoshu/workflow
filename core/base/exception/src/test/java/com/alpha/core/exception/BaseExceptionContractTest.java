@@ -49,7 +49,7 @@ class BaseExceptionContractTest {
         .withContext("retry", 2);
 
     assertThat(exception.getMessage())
-        .isEqualTo("[TEST.001] 业务出错了 | LogDetail: [cache miss] | Context: {orderId=42, retry=2}");
+        .isEqualTo("[TEST.001] 业务出错了 | LogDetail: cache miss | Context: {orderId=42, retry=2}");
     assertThat(exception.getLogContext())
         .containsExactly(entry("orderId", (Object) 42), entry("retry", (Object) 2));
   }

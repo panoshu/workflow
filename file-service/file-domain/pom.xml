@@ -14,7 +14,7 @@
   <dependencies>
     <dependency>
       <groupId>com.alpha</groupId>
-      <artifactId>file-api</artifactId>
+      <artifactId>domain</artifactId>
     </dependency>
     <dependency>
       <groupId>com.alpha</groupId>

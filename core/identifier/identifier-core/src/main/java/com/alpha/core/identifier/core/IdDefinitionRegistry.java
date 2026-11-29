@@ -120,11 +120,13 @@ public final class IdDefinitionRegistry {
   public IdDescriptor require(Class<?> idClass) {
     Objects.requireNonNull(idClass, "idClass must not be null");
     IdDescriptor descriptor = definitions.get(idClass);
-    if (descriptor != null) {
-      return descriptor;
+    if (descriptor == null) {
+      throw new IdGenerationException(IdErrors.ID_CONFIG_ERROR)
+          .withLogDetail("ID 类型未注册，请确认该类已标注 @IdDefinition 且位于扫描包路径下")
+          .withContext("idClass", idClass.getName())
+          .withContext("registeredCount", definitions.size());
     }
-    register(idClass);
-    return definitions.get(idClass);
+    return descriptor;
   }
 
   public boolean hasAlgorithm(IdAlgorithm algorithm) {

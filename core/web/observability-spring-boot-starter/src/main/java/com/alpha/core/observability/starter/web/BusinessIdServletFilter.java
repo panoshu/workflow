@@ -6,6 +6,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -15,8 +16,11 @@ import java.util.List;
 /**
  * Servlet 业务 ID 入站过滤器。
  *
- * <p>相比 HandlerInterceptor，Filter 的 finally 块包裹整个请求生命周期（包含 GlobalExceptionHandler
- * 异常捕获与响应写出阶段），确保异常日志与异常响应头始终携带完整的业务 ID。
+ * <p>完整覆盖同步请求、GlobalExceptionHandler 异常处理阶段以及 Servlet Async 异步分派生命周期：
+ * <ul>
+ *   <li>每次容器线程退出 Filter 时无条件清理当前线程的 Scope（防止 ThreadLocal 泄漏）。</li>
+ *   <li>遇到非法请求头直接在 Filter 边界返回 400 Bad Request。</li>
+ * </ul>
  */
 @RequiredArgsConstructor
 public class BusinessIdServletFilter extends OncePerRequestFilter {
@@ -43,38 +47,44 @@ public class BusinessIdServletFilter extends OncePerRequestFilter {
     return false;
   }
 
+  /**
+   * 允许在 DispatcherType.ASYNC 重新分派时再次进入过滤器以重建当前异步线程的上下文。
+   */
+  @Override
+  protected boolean shouldNotFilterAsyncDispatch() {
+    return false;
+  }
+
   @Override
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
       throws ServletException, IOException {
-    String businessId = headerResolver.resolve(request);
+    String businessId;
+    try {
+      businessId = headerResolver.resolve(request);
+    } catch (IllegalArgumentException ex) {
+      response.sendError(HttpStatus.BAD_REQUEST.value(), ex.getMessage());
+      return;
+    }
+
     if (businessId != null) {
+      closeExistingScope(request);
       BusinessIdContext.Scope scope = businessIdContext.openScope(businessId);
-      request.setAttribute(SCOPE_ATTRIBUTE, scope);
+      attachRequestScope(request, scope);
     }
 
     try {
       filterChain.doFilter(request, response);
     } finally {
-      // 只有当请求不再处于异步挂起状态时才清理 Scope（Servlet Async 交由异步分派结束清理）
-      if (!isAsyncStarted(request)) {
-        closeScope(request);
-      }
+      // 无论同步结束、异常抛出还是开启 Servlet Async，容器线程离开 Filter 时必须无条件关闭 Scope，
+      // 彻底释放当前线程的 OTel Context 与 SLF4J MDC；若后续发生 ASYNC dispatch，过滤器会再次进入重建。
+      closeExistingScope(request);
     }
   }
 
   /**
-   * 在当前请求内安全替换或绑定新的业务 ID Scope（供 OtelBusinessIdContext.bindToRequest 调用）。
+   * 关闭当前请求已绑定的旧 Scope（在 bindToRequest 替换前调用，避免旧 Scope 覆盖新 MDC）。
    */
-  public static void replaceRequestScope(
-      HttpServletRequest request, BusinessIdContext.Scope newScope) {
-    Object oldAttr = request.getAttribute(SCOPE_ATTRIBUTE);
-    if (oldAttr instanceof BusinessIdContext.Scope oldScope) {
-      oldScope.close();
-    }
-    request.setAttribute(SCOPE_ATTRIBUTE, newScope);
-  }
-
   public static void closeExistingScope(HttpServletRequest request) {
     Object oldAttr = request.getAttribute(SCOPE_ATTRIBUTE);
     if (oldAttr instanceof BusinessIdContext.Scope oldScope) {
@@ -83,16 +93,11 @@ public class BusinessIdServletFilter extends OncePerRequestFilter {
     }
   }
 
+  /**
+   * 将新打开的 Scope 挂载到当前请求上，确保请求结束时由 Filter 自动释放。
+   */
   public static void attachRequestScope(
       HttpServletRequest request, BusinessIdContext.Scope newScope) {
     request.setAttribute(SCOPE_ATTRIBUTE, newScope);
-  }
-
-  private static void closeScope(HttpServletRequest request) {
-    Object attr = request.getAttribute(SCOPE_ATTRIBUTE);
-    if (attr instanceof BusinessIdContext.Scope scope) {
-      request.removeAttribute(SCOPE_ATTRIBUTE);
-      scope.close();
-    }
   }
 }

@@ -14,6 +14,10 @@
   <dependencies>
     <dependency>
       <groupId>com.alpha</groupId>
+      <artifactId>file-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.alpha</groupId>
       <artifactId>file-application</artifactId>
     </dependency>
     <dependency>

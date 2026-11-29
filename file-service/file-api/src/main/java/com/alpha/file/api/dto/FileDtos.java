@@ -12,7 +12,7 @@ public final class FileDtos {
       String bizType,
       Map<String, String> bizContext,
       String userId,
-      FileUsage fileUsage,
+      FileUsageDto fileUsage,
       long maxSizeBytes,
       List<String> allowedExtensions,
       int maxCount
@@ -30,7 +30,7 @@ public final class FileDtos {
       String contentType,
       long size,
       String sha256,
-      FileUsage usage,
+      FileUsageDto usage,
       String bizType,
       Map<String, String> bizContext,
       Instant createdAt
@@ -42,6 +42,7 @@ public final class FileDtos {
       String templateCode,
       String targetFormat, // EXCEL | PDF
       String outputFilename,
+      String createdBy,
       Map<String, Object> headerData,
       List<Map<String, Object>> detailRows
   ) {}

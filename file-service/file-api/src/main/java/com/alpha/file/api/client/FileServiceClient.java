@@ -7,9 +7,6 @@ import org.springframework.web.service.annotation.GetExchange;
 import org.springframework.web.service.annotation.HttpExchange;
 import org.springframework.web.service.annotation.PostExchange;
 
-/**
- * 文件服务内部 HTTP Interface 契约（供业务服务直接声明为声明式客户端）。
- */
 @HttpExchange("/api/v1/files")
 public interface FileServiceClient {
 

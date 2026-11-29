@@ -13,27 +13,29 @@ import java.util.Set;
 
 final class IdDefinitionScanner {
 
-  private IdDefinitionScanner() {
-  }
+  private IdDefinitionScanner() {}
 
-  static List<Class<?>> scan(List<String> packages, boolean explicitConfigured) {
-    if (packages == null || packages.isEmpty()) {
+  static List<Class<?>> scan(List<String> basePackages, boolean failOnEmpty, ClassLoader classLoader) {
+    if (basePackages == null || basePackages.isEmpty()) {
       return List.of();
     }
 
-    Set<Class<?>> types = new LinkedHashSet<>();
+    ClassLoader targetClassLoader =
+        classLoader != null ? classLoader : ClassUtils.getDefaultClassLoader();
+
     var scanner =
         new ClassPathScanningCandidateComponentProvider(false) {
           @Override
           protected boolean isCandidateComponent(AnnotatedBeanDefinition beanDefinition) {
-            // 仅扫描独立具体类/record，排除接口与抽象类
+            // 只扫描独立的具体类或 record，自动过滤接口与抽象基类
             return beanDefinition.getMetadata().isIndependent()
                 && beanDefinition.getMetadata().isConcrete();
           }
         };
     scanner.addIncludeFilter(new AnnotationTypeFilter(IdDefinition.class));
 
-    for (String basePackage : packages) {
+    Set<Class<?>> discovered = new LinkedHashSet<>();
+    for (String basePackage : basePackages) {
       if (basePackage == null || basePackage.isBlank()) {
         continue;
       }
@@ -43,17 +45,16 @@ final class IdDefinitionScanner {
               candidate -> {
                 String className = candidate.getBeanClassName();
                 if (className != null) {
-                  types.add(
-                      ClassUtils.resolveClassName(className, ClassUtils.getDefaultClassLoader()));
+                  discovered.add(ClassUtils.resolveClassName(className, targetClassLoader));
                 }
               });
     }
 
-    if (types.isEmpty() && explicitConfigured) {
+    if (discovered.isEmpty() && failOnEmpty) {
       throw new IllegalStateException(
-          "identifier.scan-packages 显式配置了 " + packages + "，但未扫描到任何 @IdDefinition 具体类型；请检查包名。");
+          "identifier.scan-packages 显式配置了 " + basePackages + "，但未扫描到任何 @IdDefinition 具体类型；请检查包名是否正确。");
     }
 
-    return new ArrayList<>(types);
+    return new ArrayList<>(discovered);
   }
 }

@@ -1,7 +1,5 @@
 package com.alpha.file.domain.model;
 
-import com.alpha.file.api.dto.FileUsage;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

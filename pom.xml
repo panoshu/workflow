@@ -201,6 +201,26 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>file-domain</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>file-application</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>file-infrastructure</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>file-adapter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
         <groupId>org.apache.fesod</groupId>
         <artifactId>fesod-sheet</artifactId>
         <version>${fesod.version}</version>

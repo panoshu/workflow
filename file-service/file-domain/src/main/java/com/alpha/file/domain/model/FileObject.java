@@ -1,9 +1,8 @@
 package com.alpha.file.domain.model;
 
 import com.alpha.core.domain.entity.AggregateRoot;
-import com.alpha.file.api.dto.FileUsage;
-import com.alpha.file.api.event.FileParsedEvent;
-import com.alpha.file.api.event.FileUploadedEvent;
+import com.alpha.file.domain.event.FileParsedEvent;
+import com.alpha.file.domain.event.FileUploadedEvent;
 
 import java.time.Instant;
 import java.util.Map;
@@ -80,6 +79,23 @@ public class FileObject extends AggregateRoot<FileId> {
     return new FileObject(
         id, storageKey, filename, contentType, size, sha256,
         FileUsage.DERIVED, bizType, bizContext, createdBy, Instant.now());
+  }
+
+  public static FileObject reconstitute(
+      FileId id,
+      String storageKey,
+      String originalFilename,
+      String contentType,
+      long size,
+      String sha256,
+      FileUsage usage,
+      String bizType,
+      Map<String, String> bizContext,
+      String uploadedBy,
+      Instant createdAt) {
+    return new FileObject(
+        id, storageKey, originalFilename, contentType, size, sha256,
+        usage, bizType, bizContext, uploadedBy, createdAt);
   }
 
   public void markFormParsed(String parsedDataFileId, String errorReportFileId, int totalRows, int errorCount) {

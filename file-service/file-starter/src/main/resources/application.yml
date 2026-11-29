@@ -4,6 +4,17 @@ server:
 spring:
   application:
     name: file-service
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/app?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: app
+    password: app
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:schema/domain_event.sql
+        - classpath:schema/file_service_schema.sql
   servlet:
     multipart:
       enabled: true
@@ -11,12 +22,17 @@ spring:
       max-request-size: 100MB
       file-size-threshold: 1MB
 
+identifier:
+  scan-packages:
+    - com.alpha.file.domain.model
+
 file:
   storage:
     type: local
     local:
       base-dir: ${FILE_LOCAL_DIR:/data/file-service/storage}
   token:
+    store: redis
     ttl-seconds: 600
   parse:
     profiles-location: classpath*:form-profiles/*.yml

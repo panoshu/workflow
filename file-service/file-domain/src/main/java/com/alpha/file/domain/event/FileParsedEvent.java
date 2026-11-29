@@ -1,4 +1,4 @@
-package com.alpha.file.api.event;
+package com.alpha.file.domain.event;
 
 import com.alpha.core.domain.event.DomainEvent;
 import com.alpha.core.domain.event.DomainEventType;
@@ -6,13 +6,14 @@ import com.alpha.core.domain.event.DomainEventType;
 import java.time.Instant;
 import java.util.Map;
 
-@DomainEventType("file.uploaded.v1")
-public record FileUploadedEvent(
+@DomainEventType("file.form.parsed.v1")
+public record FileParsedEvent(
     String aggregateId,
     Instant occurredAt,
     String bizType,
     Map<String, String> bizContext,
-    String fileUsage,
-    String originalFilename,
-    long size
+    String parsedDataFileId,
+    String errorReportFileId,
+    int totalRows,
+    int errorCount
 ) implements DomainEvent {}

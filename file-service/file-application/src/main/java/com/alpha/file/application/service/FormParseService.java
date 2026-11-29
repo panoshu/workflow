@@ -38,9 +38,6 @@ public class FormParseService {
     this.eventPublisher = eventPublisher;
   }
 
-  /**
-   * 异步流式解析表单（observability-spring-boot-starter 的 OtelContextTaskDecorator 会自动透传 TraceId 与 BusinessId）。
-   */
   @Async
   @WithBusinessId(value = "#sourceFile.id()")
   @Transactional(rollbackFor = Exception.class)

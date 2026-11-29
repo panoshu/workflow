@@ -2,8 +2,11 @@ package com.alpha.file.adapter.web;
 
 import com.alpha.file.api.client.FileServiceClient;
 import com.alpha.file.api.dto.FileDtos;
+import com.alpha.file.api.dto.FileUsageDto;
 import com.alpha.file.application.service.FileTransferService;
+import com.alpha.file.application.service.FormGenerateService;
 import com.alpha.file.domain.model.FileObject;
+import com.alpha.file.domain.model.FileUsage;
 import com.alpha.file.domain.model.TransferToken;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,19 +20,25 @@ import java.io.InputStream;
 public class InternalFileController implements FileServiceClient {
 
   private final FileTransferService transferService;
+  private final FormGenerateService generateService;
   private final long tokenTtlSeconds;
 
   public InternalFileController(
       FileTransferService transferService,
+      FormGenerateService generateService,
       @Value("${file.token.ttl-seconds:600}") long tokenTtlSeconds) {
     this.transferService = transferService;
+    this.generateService = generateService;
     this.tokenTtlSeconds = tokenTtlSeconds;
   }
 
   @Override
   public FileDtos.UploadTokenResponse issueUploadToken(FileDtos.IssueUploadTokenRequest req) {
+    FileUsage usage = req.fileUsage() == null
+        ? FileUsage.GENERAL
+        : FileUsage.valueOf(req.fileUsage().name());
     TransferToken token = transferService.issueUploadToken(
-        req.bizType(), req.bizContext(), req.userId(), req.fileUsage(),
+        req.bizType(), req.bizContext(), req.userId(), usage,
         req.maxSizeBytes(), req.allowedExtensions(), req.maxCount(), tokenTtlSeconds);
     return new FileDtos.UploadTokenResponse(
         token.token(), "/public/v1/files/upload?token=" + token.token(), token.expiresAt());
@@ -47,7 +56,7 @@ public class InternalFileController implements FileServiceClient {
     FileObject f = transferService.getMetadata(fileId);
     return new FileDtos.FileMetadataResponse(
         f.id().value(), f.originalFilename(), f.contentType(), f.size(), f.sha256(),
-        f.usage(), f.bizType(), f.bizContext(), f.createdAt());
+        FileUsageDto.valueOf(f.usage().name()), f.bizType(), f.bizContext(), f.createdAt());
   }
 
   @GetMapping(value = "/api/v1/files/{fileId}/stream", produces = "application/x-ndjson")
@@ -60,7 +69,11 @@ public class InternalFileController implements FileServiceClient {
   }
 
   @Override
-  public FileDtos.FileGenerateResponse generateFromTemplate(FileDtos.FileGenerateRequest request) {
-    throw new UnsupportedOperationException("Phase 1 下一步接入 Fesod withTemplate 与 PdfGeneratorPort");
+  public FileDtos.FileGenerateResponse generateFromTemplate(FileDtos.FileGenerateRequest req) {
+    FileObject generated = generateService.generateFromTemplate(
+        req.bizType(), req.bizContext(), req.templateCode(), req.targetFormat(),
+        req.outputFilename(), req.createdBy(), req.headerData(), req.detailRows());
+    return new FileDtos.FileGenerateResponse(
+        generated.id().value(), generated.originalFilename(), generated.size());
   }
 }

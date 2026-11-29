@@ -25,7 +25,7 @@ class IdAutoConfigurationContextTest {
   @Test
   void declaredIdsAreRegisteredAndGeneratedEndToEnd() {
     runner.withPropertyValues(
-            "identifier.scan-packages[0]=com.alpha.core.identifier.stateless.autoconfigure")
+            "identifier.scan-packages[0]=com.alpha.core.identifier.starter.autoconfigure")
         .run(context -> {
           assertThat(context).hasSingleBean(IdDefinitionRegistry.class);
           IdDefinitionRegistry registry = context.getBean(IdDefinitionRegistry.class);

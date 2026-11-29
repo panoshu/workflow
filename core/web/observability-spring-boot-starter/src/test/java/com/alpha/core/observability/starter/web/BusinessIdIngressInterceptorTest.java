@@ -90,14 +90,14 @@ class BusinessIdIngressInterceptorTest {
   }
 
   @Test
-  @DisplayName("4. 请求头格式非法时应拦截并返回 400 Bad Request")
+  @DisplayName("4. 请求头格式非法时应在 Filter 边界拦截并返回 400 Bad Request")
   void shouldRejectInvalidHeaderWithBadRequest() throws Exception {
     mockMvc
         .perform(get("/api/echo").header(BusinessIdValidator.HEADER_NAME, "BAD ID!@#"))
-        .andExpect(status().isBadRequest())
-        .andExpect(content().string("bad_request"));
+        .andExpect(status().isBadRequest());
 
     assertThat(businessIdContext.current()).isEmpty();
+    assertThat(MDC.get(BusinessIdValidator.MDC_KEY)).isNull();
   }
 
   @Test
