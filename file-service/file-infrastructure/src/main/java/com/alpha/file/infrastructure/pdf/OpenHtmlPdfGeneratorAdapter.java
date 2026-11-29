@@ -1,5 +1,7 @@
 package com.alpha.file.infrastructure.pdf;
 
+import com.alpha.core.exception.SystemException;
+import com.alpha.file.domain.exception.FileError;
 import com.alpha.file.domain.port.PdfGeneratorPort;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import org.springframework.stereotype.Component;
@@ -25,7 +27,7 @@ public class OpenHtmlPdfGeneratorAdapter implements PdfGeneratorPort {
       builder.toStream(outputStream);
       builder.run();
     } catch (Exception ex) {
-      throw new RuntimeException("PDF 生成失败: template=" + templateCode, ex);
+      throw new SystemException(FileError.FORM_GENERATE_FAILED, ex).withContext("templateCode", templateCode);
     }
   }
 

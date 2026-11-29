@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -33,6 +34,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 @DisplayName("demo-app 端到端全链路验证（含领域事件顺序发布与消费）")
 class DemoEndToEndVerificationTest {
@@ -121,7 +123,7 @@ class DemoEndToEndVerificationTest {
     assertThat(applyId).startsWith("APPLY");
     verify(tradeQueryApi).queryPortfolioBalance(any(PortfolioQueryDTO.class));
 
-    // 3.1 验证聚合根产生的两个领域事件严格按 1 -> 2 顺序异步消费，且消费者上下文自动恢复为 applyId
+    // 3.1 验证聚合根产生的两个领域事件严格按 1 -> 2 顺序异步消费，且消费者上下文自动恢复为 aggregateId
     await()
         .atMost(5, TimeUnit.SECONDS)
         .untilAsserted(

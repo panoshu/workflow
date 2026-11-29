@@ -1,6 +1,7 @@
 package com.alpha.file.infrastructure.generator;
 
 import com.alpha.core.exception.BusinessException;
+import com.alpha.core.exception.SystemException;
 import com.alpha.file.domain.exception.FileError;
 import com.alpha.file.domain.port.ExcelTemplateFillerPort;
 import org.apache.fesod.sheet.ExcelWriter;
@@ -13,7 +14,6 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
 
@@ -41,7 +41,7 @@ public class FesodExcelTemplateFillerAdapter implements ExcelTemplateFillerPort 
         excelWriter.fill(detailRows, fillConfig, writeSheet);
       }
     } catch (IOException ex) {
-      throw new UncheckedIOException("Excel 模板填充失败: " + templateCode, ex);
+      throw new SystemException(FileError.FORM_GENERATE_FAILED, ex).withContext("templateCode", templateCode);
     }
   }
 }

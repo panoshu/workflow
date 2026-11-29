@@ -1,6 +1,7 @@
 package com.alpha.file.infrastructure.token;
 
 import com.alpha.core.exception.BusinessException;
+import com.alpha.core.exception.SystemException;
 import com.alpha.file.domain.exception.FileError;
 import com.alpha.file.domain.model.TransferToken;
 import com.alpha.file.domain.port.TransferTokenStore;
@@ -51,13 +52,13 @@ public class RedisTransferTokenStore implements TransferTokenStore {
     try {
       Duration ttl = Duration.between(Instant.now(), token.expiresAt());
       if (ttl.isNegative() || ttl.isZero()) {
-        throw new IllegalArgumentException("Token TTL must be positive");
+        throw new SystemException(FileError.TOKEN_STORE_FAILED).withLogDetail("Token TTL must be positive");
       }
       String json = objectMapper.writeValueAsString(token);
       redis.opsForValue().set(KEY_PREFIX + token.token(), json, ttl);
       redis.opsForValue().set(COUNT_PREFIX + token.token(), String.valueOf(token.maxCount()), ttl);
     } catch (Exception ex) {
-      throw new RuntimeException("保存传输令牌失败", ex);
+      throw new SystemException(FileError.TOKEN_STORE_FAILED, ex);
     }
   }
 
@@ -87,7 +88,7 @@ public class RedisTransferTokenStore implements TransferTokenStore {
     } catch (BusinessException ex) {
       throw ex;
     } catch (Exception ex) {
-      throw new RuntimeException("反序列化令牌失败", ex);
+      throw new SystemException(FileError.TOKEN_STORE_FAILED, ex);
     }
   }
 }

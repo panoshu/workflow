@@ -1,5 +1,8 @@
 package com.alpha.file.infrastructure.storage;
 
+import com.alpha.core.exception.BusinessException;
+import com.alpha.core.exception.SystemException;
+import com.alpha.file.domain.exception.FileError;
 import com.alpha.file.domain.port.ObjectStoragePort;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -7,7 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -29,7 +31,7 @@ public class LocalDiskStorageAdapter implements ObjectStoragePort {
       Files.createDirectories(target.getParent());
       Files.copy(inputStream, target, StandardCopyOption.REPLACE_EXISTING);
     } catch (IOException ex) {
-      throw new UncheckedIOException("写入本地文件失败: " + storageKey, ex);
+      throw new SystemException(FileError.FILE_STORAGE_FAILED, ex).withContext("storageKey", storageKey);
     }
   }
 
@@ -39,7 +41,7 @@ public class LocalDiskStorageAdapter implements ObjectStoragePort {
     try {
       return Files.newInputStream(target);
     } catch (IOException ex) {
-      throw new UncheckedIOException("读取本地文件失败: " + storageKey, ex);
+      throw new SystemException(FileError.FILE_STORAGE_FAILED, ex).withContext("storageKey", storageKey);
     }
   }
 
@@ -49,14 +51,14 @@ public class LocalDiskStorageAdapter implements ObjectStoragePort {
     try {
       Files.deleteIfExists(target);
     } catch (IOException ex) {
-      throw new UncheckedIOException("删除本地文件失败: " + storageKey, ex);
+      throw new SystemException(FileError.FILE_STORAGE_FAILED, ex).withContext("storageKey", storageKey);
     }
   }
 
   private Path resolveSafe(String storageKey) {
     Path resolved = baseDir.resolve(storageKey).normalize();
     if (!resolved.startsWith(baseDir)) {
-      throw new IllegalArgumentException("非法存储路径: " + storageKey);
+      throw new BusinessException(FileError.INVALID_STORAGE_KEY).withContext("storageKey", storageKey);
     }
     return resolved;
   }

@@ -32,6 +32,7 @@
     <rocketmq-spring-boot-starter.version>2.3.6</rocketmq-spring-boot-starter.version>
     <fesod.version>2.1.0-incubating</fesod.version>
     <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
+    <commons-io.version>2.18.0</commons-io.version>
 
 
     <!-- Plugin Dependency Versions -->
@@ -229,6 +230,11 @@
         <groupId>com.openhtmltopdf</groupId>
         <artifactId>openhtmltopdf-pdfbox</artifactId>
         <version>${openhtmltopdf.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>commons-io</groupId>
+        <artifactId>commons-io</artifactId>
+        <version>${commons-io.version}</version>
       </dependency>
 
 

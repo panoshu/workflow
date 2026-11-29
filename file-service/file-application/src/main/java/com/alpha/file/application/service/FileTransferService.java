@@ -2,6 +2,7 @@ package com.alpha.file.application.service;
 
 import com.alpha.core.event.api.DomainEventPublisher;
 import com.alpha.core.exception.BusinessException;
+import com.alpha.core.exception.SystemException;
 import com.alpha.core.identifier.api.IdGenerator;
 import com.alpha.core.observability.api.BusinessIdContext;
 import com.alpha.core.observability.api.WithBusinessId;
@@ -13,6 +14,7 @@ import com.alpha.file.domain.model.TransferToken;
 import com.alpha.file.domain.port.FileObjectRepository;
 import com.alpha.file.domain.port.ObjectStoragePort;
 import com.alpha.file.domain.port.TransferTokenStore;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,12 +24,9 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
+@Slf4j
 @Service
 public class FileTransferService {
 
@@ -126,6 +125,7 @@ public class FileTransferService {
             token.fileUsage(), token.bizType(), token.bizContext(), token.userId());
         fileRepository.save(fileObject);
         eventPublisher.publishFrom(fileObject);
+        log.info("文件上传落库并发布领域事件: fileId={}, usage={}, filename={}, size={}", fileId.value(), token.fileUsage(), originalFilename, contentLength);
 
         if (fileObject.usage() == FileUsage.FORM) {
           formParseService.parseAndPublishAsync(fileObject);
@@ -134,7 +134,7 @@ public class FileTransferService {
       } catch (BusinessException ex) {
         throw ex;
       } catch (Exception ex) {
-        throw new BusinessException(FileError.FILE_UPLOAD_FAILED, ex);
+        throw new SystemException(FileError.FILE_UPLOAD_FAILED, ex);
       }
     });
   }

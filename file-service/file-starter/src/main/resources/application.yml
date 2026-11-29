@@ -1,5 +1,5 @@
 server:
-  port: 8085
+  port: 58085
 
 spring:
   application:
@@ -25,6 +25,24 @@ spring:
 identifier:
   scan-packages:
     - com.alpha.file.domain.model
+
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+
+rocketmq:
+  name-server: 127.0.0.1:9876
+  producer:
+    group: file-service-producer
+
+alpha:
+  domain-event:
+    rocketmq:
+      enabled: true
+      topic-mappings:
+        file.uploaded.v1: TOPIC_FILE_EVENTS
+        file.form.parsed.v1: TOPIC_FILE_EVENTS
 
 file:
   storage:

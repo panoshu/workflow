@@ -23,7 +23,7 @@ import java.util.List;
  *   <li>场景 2（POST /batches/{batchId}/applies）：入站携带 BatchId -> 请求内切换为 ApplyId -> 跨服务 RestClient 传播 & 异常保留。</li>
  *   <li>场景 3（POST /batches/{batchId}/applies/mock）：跳过外部 RPC -> 演示本地聚合根事件同事务有序发布。</li>
  *   <li>场景 4（POST /batches/{batchId}/applies/batch-process）：演示同批次内多申请单循环处理时的局部作用域隔离（runWith）。</li>
- *   <li>场景 5（GET /applies/{applyId}/audit）：演示方法入参声明式绑定（@WithBusinessId）。</li>
+ *   <li>场景 5（GET /applies/{aggregateId}/audit）：演示方法入参声明式绑定（@WithBusinessId）。</li>
  *   <li>场景 6（GET /simulate-error）：演示全局异常处理（GlobalExceptionHandler）保留业务 ID 与响应头。</li>
  * </ol>
  */

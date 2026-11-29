@@ -1,6 +1,7 @@
 package com.alpha.file.infrastructure.parser;
 
 import com.alpha.core.exception.BusinessException;
+import com.alpha.core.exception.SystemException;
 import com.alpha.core.exception.FieldViolation;
 import com.alpha.file.application.port.FormParseHandler;
 import com.alpha.file.domain.exception.FileError;
@@ -17,7 +18,6 @@ import org.springframework.stereotype.Component;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -52,7 +52,7 @@ public class FesodStreamingFormParser implements FormParseHandler {
 
     try (BufferedWriter writer = Files.newBufferedWriter(ndjsonOut, StandardCharsets.UTF_8)) {
       StreamingListener listener = new StreamingListener(profile, headerKv, footerKv, writer);
-      FesodSheet.read(excelStream, listener).sheet().doRead();
+      FesodSheet.read(excelStream, listener).sheet().headRowNumber(0).doRead();
 
       Map<String, Object> summary = new LinkedHashMap<>();
       summary.put("recordType", "SUMMARY");
@@ -65,7 +65,7 @@ public class FesodStreamingFormParser implements FormParseHandler {
 
       return new ParseSummary(listener.totalRows, listener.errorCount);
     } catch (IOException ex) {
-      throw new UncheckedIOException("流式写出 NDJSON 失败", ex);
+      throw new SystemException(FileError.FORM_PARSE_FAILED, ex);
     }
   }
 
@@ -166,7 +166,7 @@ public class FesodStreamingFormParser implements FormParseHandler {
         writer.write(objectMapper.writeValueAsString(record));
         writer.newLine();
       } catch (IOException ex) {
-        throw new UncheckedIOException(ex);
+        throw new SystemException(FileError.FORM_PARSE_FAILED, ex);
       }
     }
 

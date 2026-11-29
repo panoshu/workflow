@@ -34,7 +34,9 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -75,9 +77,7 @@ class FileServiceIntegrationTest {
     String parsedDataFileId = awaitParsedEventAndGetDataFileId(fileId, 2, 0);
 
     // 流式拉取 NDJSON 产物并校验内容
-    String ndjson = mockMvc.perform(get("/api/v1/files/{fileId}/stream", parsedDataFileId))
-        .andExpect(status().isOk())
-        .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    String ndjson = performAsyncGetString("/api/v1/files/" + parsedDataFileId + "/stream");
 
     List<JsonNode> lines = ndjson.lines().map(this::readJson).toList();
     assertThat(lines).hasSize(3); // 2 ROW + 1 SUMMARY
@@ -96,9 +96,7 @@ class FileServiceIntegrationTest {
     String fileId = uploadViaToken("variant-form.xlsx", excelBytes);
 
     String parsedDataFileId = awaitParsedEventAndGetDataFileId(fileId, 1, 0);
-    String ndjson = mockMvc.perform(get("/api/v1/files/{fileId}/stream", parsedDataFileId))
-        .andExpect(status().isOk())
-        .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    String ndjson = performAsyncGetString("/api/v1/files/" + parsedDataFileId + "/stream");
 
     List<JsonNode> lines = ndjson.lines().map(this::readJson).toList();
     assertThat(lines).hasSize(2);
@@ -114,9 +112,7 @@ class FileServiceIntegrationTest {
     String fileId = uploadViaToken("invalid-form.xlsx", excelBytes);
 
     String parsedDataFileId = awaitParsedEventAndGetDataFileId(fileId, 1, 1);
-    String ndjson = mockMvc.perform(get("/api/v1/files/{fileId}/stream", parsedDataFileId))
-        .andExpect(status().isOk())
-        .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    String ndjson = performAsyncGetString("/api/v1/files/" + parsedDataFileId + "/stream");
 
     JsonNode firstRow = readJson(ndjson.lines().findFirst().orElseThrow());
     List<String> codes = new ArrayList<>();
@@ -179,15 +175,13 @@ class FileServiceIntegrationTest {
         .andReturn();
     String dlUrl = readJson(dlTokenRes.getResponse().getContentAsString()).get("data").get("downloadUrl").asText();
 
-    byte[] downloadedExcel = mockMvc.perform(get(dlUrl))
-        .andExpect(status().isOk())
-        .andReturn().getResponse().getContentAsByteArray();
+    byte[] downloadedExcel = performAsyncGetBytes(dlUrl);
 
     List<Map<Integer, String>> rows = new ArrayList<>();
     FesodSheet.read(new ByteArrayInputStream(downloadedExcel), new AnalysisEventListener<Map<Integer, String>>() {
       @Override public void invoke(Map<Integer, String> data, AnalysisContext context) { rows.add(data); }
       @Override public void doAfterAllAnalysed(AnalysisContext context) {}
-    }).sheet().doRead();
+    }).sheet().headRowNumber(0).doRead();
 
     assertThat(rows.get(0).get(1)).isEqualTo("0200010001");
     assertThat(rows).anySatisfy(r -> assertThat(r.get(1)).isEqualTo("王五"));
@@ -200,9 +194,7 @@ class FileServiceIntegrationTest {
         .andExpect(status().isOk())
         .andReturn();
     String pdfFileId = readJson(pdfRes.getResponse().getContentAsString()).get("data").get("fileId").asText();
-    byte[] pdfBytes = mockMvc.perform(get("/api/v1/files/{id}/stream", pdfFileId))
-        .andExpect(status().isOk())
-        .andReturn().getResponse().getContentAsByteArray();
+    byte[] pdfBytes = performAsyncGetBytes("/api/v1/files/" + pdfFileId + "/stream");
     assertThat(new String(pdfBytes, 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
   }
 
@@ -251,6 +243,19 @@ class FileServiceIntegrationTest {
       parsedIdHolder[0] = node.get("parsedDataFileId").asText();
     });
     return parsedIdHolder[0];
+  }
+
+  private String performAsyncGetString(String url) throws Exception {
+    return new String(performAsyncGetBytes(url), StandardCharsets.UTF_8);
+  }
+
+  private byte[] performAsyncGetBytes(String url) throws Exception {
+    MvcResult asyncResult = mockMvc.perform(get(url))
+        .andExpect(request().asyncStarted())
+        .andReturn();
+    return mockMvc.perform(asyncDispatch(asyncResult))
+        .andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsByteArray();
   }
 
   private JsonNode readJson(String s) {

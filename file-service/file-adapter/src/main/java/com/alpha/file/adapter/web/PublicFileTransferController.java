@@ -1,5 +1,6 @@
 package com.alpha.file.adapter.web;
 
+import com.alpha.core.web.api.ApiResult;
 import com.alpha.file.application.service.FileTransferService;
 import com.alpha.file.domain.model.FileObject;
 import jakarta.servlet.http.HttpServletResponse;
@@ -30,13 +31,13 @@ public class PublicFileTransferController {
   }
 
   @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-  public UploadResult upload(
+  public ApiResult<UploadResult> upload(
       @RequestParam("token") String token,
       @RequestPart("file") MultipartFile file) throws IOException {
     try (InputStream in = file.getInputStream()) {
       FileObject saved = transferService.handleUpload(
           token, file.getOriginalFilename(), file.getContentType(), file.getSize(), in);
-      return new UploadResult(saved.id().value(), saved.originalFilename(), saved.size());
+      return ApiResult.success(new UploadResult(saved.id().value(), saved.originalFilename(), saved.size()));
     }
   }
 

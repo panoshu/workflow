@@ -1,6 +1,7 @@
 package com.alpha.file.infrastructure.token;
 
 import com.alpha.core.exception.BusinessException;
+import com.alpha.core.exception.SystemException;
 import com.alpha.file.domain.exception.FileError;
 import com.alpha.file.domain.model.TransferToken;
 import com.alpha.file.domain.port.TransferTokenStore;

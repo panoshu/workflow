@@ -108,7 +108,7 @@ public class PortfolioDemoService {
     apply.recordBalanceVerification(mockItems);
     domainEventPublisher.publishFrom(apply);
 
-    log.info("【用法3-事件专项演示】已登记并发布 2 个有序领域事件, applyId={}", applyId.value());
+    log.info("【用法3-事件专项演示】已登记并发布 2 个有序领域事件, aggregateId={}", applyId.value());
     return new ApplyCreationResult(
         batchId.value(), applyId.value(), portfolioCode, mockItems.size(), mockItems);
   }
@@ -144,7 +144,7 @@ public class PortfolioDemoService {
   /**
    * 用法 5（声明式入参绑定）：适合内部方法或 MQ 消费者入口，退出方法自动恢复外层上下文。
    */
-  @WithBusinessId("#applyId")
+  @WithBusinessId("#aggregateId")
   public void auditExistingApply(ApplyId applyId) {
     log.info("【用法5-入参注解审计】当前上下文={}", businessIdContext.current().orElse("-"));
   }

@@ -1,5 +1,7 @@
 package com.alpha.file.infrastructure.repository;
 
+import com.alpha.core.exception.SystemException;
+import com.alpha.file.domain.exception.FileError;
 import com.alpha.file.domain.model.FileId;
 import com.alpha.file.domain.model.FileObject;
 import com.alpha.file.domain.model.FileUsage;
@@ -78,7 +80,7 @@ public class JdbcFileObjectRepository implements FileObjectRepository {
     try {
       return objectMapper.writeValueAsString(map == null ? Map.of() : map);
     } catch (Exception ex) {
-      throw new IllegalStateException("序列化 bizContext 失败", ex);
+      throw new SystemException(FileError.SERIALIZATION_FAILED, ex);
     }
   }
 
@@ -89,7 +91,7 @@ public class JdbcFileObjectRepository implements FileObjectRepository {
     try {
       return objectMapper.readValue(json, new TypeReference<>() {});
     } catch (Exception ex) {
-      throw new IllegalStateException("反序列化 bizContext 失败", ex);
+      throw new SystemException(FileError.SERIALIZATION_FAILED, ex);
     }
   }
 }

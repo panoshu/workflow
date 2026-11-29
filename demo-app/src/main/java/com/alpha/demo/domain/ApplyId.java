@@ -16,9 +16,9 @@ import java.util.Objects;
 )
 public record ApplyId(String value) implements Identifier<String> {
   public ApplyId {
-    Objects.requireNonNull(value, "applyId must not be null");
+    Objects.requireNonNull(value, "aggregateId must not be null");
     if (value.isBlank()) {
-      throw new IllegalArgumentException("applyId must not be blank");
+      throw new IllegalArgumentException("aggregateId must not be blank");
     }
   }
 

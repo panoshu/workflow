@@ -11,6 +11,11 @@ spring:
         - classpath:schema/domain_event.sql
         - classpath:schema/file_service_schema.sql
 
+alpha:
+  domain-event:
+    rocketmq:
+      enabled: false
+
 file:
   storage:
     type: local

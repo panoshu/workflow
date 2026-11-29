@@ -36,7 +36,7 @@ public class PortfolioApplyEventHandler {
       public void handle(ApplyCreatedEvent event) {
         String currentBiz = businessIdContext.current().orElse("-");
         log.info(
-            "【事件消费-1】申请单已创建: applyId={}, parentBatchId={}, 当前上下文={}",
+            "【事件消费-1】申请单已创建: aggregateId={}, parentBatchId={}, 当前上下文={}",
             event.aggregateId(),
             event.parentBatchId(),
             currentBiz);

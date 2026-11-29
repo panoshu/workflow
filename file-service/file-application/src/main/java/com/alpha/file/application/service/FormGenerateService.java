@@ -1,6 +1,7 @@
 package com.alpha.file.application.service;
 
 import com.alpha.core.exception.BusinessException;
+import com.alpha.core.exception.SystemException;
 import com.alpha.core.identifier.api.IdGenerator;
 import com.alpha.core.observability.api.BusinessIdContext;
 import com.alpha.file.domain.exception.FileError;
@@ -100,7 +101,7 @@ public class FormGenerateService {
       } catch (BusinessException ex) {
         throw ex;
       } catch (Exception ex) {
-        throw new RuntimeException("模板文件生成失败: template=" + templateCode, ex);
+        throw new SystemException(FileError.FORM_GENERATE_FAILED, ex).withContext("templateCode", templateCode);
       } finally {
         if (tempOut != null) {
           try { Files.deleteIfExists(tempOut); } catch (Exception ignored) {}

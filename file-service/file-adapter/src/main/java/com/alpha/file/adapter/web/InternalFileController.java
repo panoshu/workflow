@@ -1,5 +1,6 @@
 package com.alpha.file.adapter.web;
 
+import com.alpha.core.web.api.ApiResult;
 import com.alpha.file.api.client.FileServiceClient;
 import com.alpha.file.api.dto.FileDtos;
 import com.alpha.file.api.dto.FileUsageDto;
@@ -33,33 +34,33 @@ public class InternalFileController implements FileServiceClient {
   }
 
   @Override
-  public FileDtos.UploadTokenResponse issueUploadToken(FileDtos.IssueUploadTokenRequest req) {
+  public ApiResult<FileDtos.UploadTokenResponse> issueUploadToken(FileDtos.IssueUploadTokenRequest req) {
     FileUsage usage = req.fileUsage() == null
         ? FileUsage.GENERAL
         : FileUsage.valueOf(req.fileUsage().name());
     TransferToken token = transferService.issueUploadToken(
         req.bizType(), req.bizContext(), req.userId(), usage,
         req.maxSizeBytes(), req.allowedExtensions(), req.maxCount(), tokenTtlSeconds);
-    return new FileDtos.UploadTokenResponse(
-        token.token(), "/public/v1/files/upload?token=" + token.token(), token.expiresAt());
+    return ApiResult.success(new FileDtos.UploadTokenResponse(
+        token.token(), "/public/v1/files/upload?token=" + token.token(), token.expiresAt()));
   }
 
   @Override
-  public FileDtos.DownloadTokenResponse issueDownloadToken(FileDtos.IssueDownloadTokenRequest req) {
+  public ApiResult<FileDtos.DownloadTokenResponse> issueDownloadToken(FileDtos.IssueDownloadTokenRequest req) {
     TransferToken token = transferService.issueDownloadToken(req.fileId(), req.userId(), tokenTtlSeconds);
-    return new FileDtos.DownloadTokenResponse(
-        token.token(), "/public/v1/files/download?token=" + token.token(), token.expiresAt());
+    return ApiResult.success(new FileDtos.DownloadTokenResponse(
+        token.token(), "/public/v1/files/download?token=" + token.token(), token.expiresAt()));
   }
 
   @Override
-  public FileDtos.FileMetadataResponse getMetadata(String fileId) {
+  public ApiResult<FileDtos.FileMetadataResponse> getMetadata(String fileId) {
     FileObject f = transferService.getMetadata(fileId);
-    return new FileDtos.FileMetadataResponse(
+    return ApiResult.success(new FileDtos.FileMetadataResponse(
         f.id().value(), f.originalFilename(), f.contentType(), f.size(), f.sha256(),
-        FileUsageDto.valueOf(f.usage().name()), f.bizType(), f.bizContext(), f.createdAt());
+        FileUsageDto.valueOf(f.usage().name()), f.bizType(), f.bizContext(), f.createdAt()));
   }
 
-  @GetMapping(value = "/api/v1/files/{fileId}/stream", produces = "application/x-ndjson")
+  @GetMapping(value = "/{fileId}/stream", produces = "application/x-ndjson")
   public StreamingResponseBody streamNdjson(@PathVariable("fileId") String fileId) {
     return outputStream -> {
       try (InputStream in = transferService.openDownloadStream(fileId)) {
@@ -69,11 +70,11 @@ public class InternalFileController implements FileServiceClient {
   }
 
   @Override
-  public FileDtos.FileGenerateResponse generateFromTemplate(FileDtos.FileGenerateRequest req) {
+  public ApiResult<FileDtos.FileGenerateResponse> generateFromTemplate(FileDtos.FileGenerateRequest req) {
     FileObject generated = generateService.generateFromTemplate(
         req.bizType(), req.bizContext(), req.templateCode(), req.targetFormat(),
         req.outputFilename(), req.createdBy(), req.headerData(), req.detailRows());
-    return new FileDtos.FileGenerateResponse(
-        generated.id().value(), generated.originalFilename(), generated.size());
+    return ApiResult.success(new FileDtos.FileGenerateResponse(
+        generated.id().value(), generated.originalFilename(), generated.size()));
   }
 }
