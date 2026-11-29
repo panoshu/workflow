@@ -11,7 +11,8 @@ import java.util.Objects;
     namespace = "annuity",
     businessKey = "batch",
     format = "BAT%d%s",
-    sequenceKeyFormat = "annuity:batch:%d"
+    sequenceKeyFormat = "annuity:batch:%d",
+    sequenceLength = 5
 )
 public record BatchId(String value) implements Identifier<String> {
   public BatchId {

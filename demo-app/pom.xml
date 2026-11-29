@@ -23,6 +23,10 @@
       <groupId>com.alpha</groupId>
       <artifactId>observability-spring-boot-starter</artifactId>
     </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-aop</artifactId>
+    </dependency>
 
     <!-- 3. 你的外部服务接口/SDK 模块（包含 TradeQueryApi，按你实际的 artifactId 替换） -->
     <dependency>

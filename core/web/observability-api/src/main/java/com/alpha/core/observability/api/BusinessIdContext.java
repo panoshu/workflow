@@ -18,6 +18,20 @@ import java.util.function.Supplier;
  */
 public interface BusinessIdContext {
 
+  /**
+   * 将业务 ID 绑定到当前 HTTP 请求的整个剩余生命周期（随请求结束自动释放）。
+   * 适用于单笔请求流程中动态生成主业务 ID 的场景，避免业务代码嵌套 Lambda。
+   *
+   * @throws IllegalStateException 若当前不在 Web 请求线程中（如定时任务、MQ 消费线程），
+   *     请改用 {@link #callWith} 或 {@link #runWith} 显式控制作用域。
+   */
+  default <ID extends Identifier<String>> void bindToRequest(ID businessId) {
+    Objects.requireNonNull(businessId, "businessId 不能为 null");
+    bindToRequest(businessId.value());
+  }
+
+  void bindToRequest(String businessId);
+
   // ==================== 1. 强类型 Identifier<String> 契约（应用层推荐） ====================
 
   /**

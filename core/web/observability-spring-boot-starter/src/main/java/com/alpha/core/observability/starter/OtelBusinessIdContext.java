@@ -2,8 +2,10 @@ package com.alpha.core.observability.starter;
 
 import com.alpha.core.observability.api.BusinessIdContext;
 import com.alpha.core.observability.api.BusinessIdValidator;
+import com.alpha.core.observability.starter.web.BusinessIdServletFilter;
 import io.opentelemetry.api.baggage.Baggage;
 import io.opentelemetry.api.trace.Span;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
@@ -42,6 +44,15 @@ public class OtelBusinessIdContext implements BusinessIdContext {
     try (Scope ignored = openScope(businessId)) {
       return action.get();
     }
+  }
+
+  @Override
+  public void bindToRequest(String businessId) {
+    if (!SERVLET_WEB_PRESENT) {
+      throw new IllegalStateException(
+          "当前环境非 Servlet Web 应用，无法使用 bindToRequest，请改用 callWith/runWith");
+    }
+    ServletRequestBinder.bind(this, businessId);
   }
 
   @Override
@@ -100,6 +111,20 @@ public class OtelBusinessIdContext implements BusinessIdContext {
           response.setHeader(headerName, value);
         }
       }
+    }
+  }
+
+  private static final class ServletRequestBinder {
+    static void bind(OtelBusinessIdContext context, String businessId) {
+      if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs)) {
+        throw new IllegalStateException(
+            "当前线程不在 Servlet 请求上下文中（如定时任务或 MQ 消费线程），请使用 callWith/runWith 显式管理作用域");
+      }
+      HttpServletRequest request = attrs.getRequest();
+      // 关键：必须先关闭旧 Scope（清理旧的 MDC/Baggage 栈帧），再打开并挂载新 Scope！
+      BusinessIdServletFilter.closeExistingScope(request);
+      Scope newScope = context.openScope(businessId);
+      BusinessIdServletFilter.attachRequestScope(request, newScope);
     }
   }
 }

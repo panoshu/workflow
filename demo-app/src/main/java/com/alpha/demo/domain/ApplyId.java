@@ -21,4 +21,8 @@ public record ApplyId(String value) implements Identifier<String> {
       throw new IllegalArgumentException("applyId must not be blank");
     }
   }
+
+  public static ApplyId of(String value) {
+    return new ApplyId(value);
+  }
 }

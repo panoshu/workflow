@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DomainEventTypeResolver {
 
   private final Map<String, Class<? extends DomainEvent>> nameToClass = new ConcurrentHashMap<>();
-  private final Map<Class<?>, String> classToName = new ConcurrentHashMap<>();
+  private final Map<Class<? extends DomainEvent>, String> classToName = new ConcurrentHashMap<>();
 
   public DomainEventTypeResolver(Map<String, Class<? extends DomainEvent>> initialMappings) {
     if (initialMappings != null) {
@@ -26,21 +26,20 @@ public class DomainEventTypeResolver {
   }
 
   public String resolveTypeName(DomainEvent event) {
-    Class<?> clazz = event.getClass();
+    Class<? extends DomainEvent> clazz = event.getClass();
     return classToName.computeIfAbsent(
         clazz,
         c -> {
           DomainEventType annotation = c.getAnnotation(DomainEventType.class);
           if (annotation != null && StringUtils.hasText(annotation.value())) {
             String alias = annotation.value();
-            nameToClass.putIfAbsent(alias, (Class<? extends DomainEvent>) c);
+            nameToClass.putIfAbsent(alias, c);
             return alias;
           }
           return c.getName();
         });
   }
 
-  @SuppressWarnings("unchecked")
   public Class<? extends DomainEvent> resolveEventClass(String typeName)
       throws ClassNotFoundException {
     Class<? extends DomainEvent> mapped = nameToClass.get(typeName);
@@ -51,7 +50,7 @@ public class DomainEventTypeResolver {
     if (!DomainEvent.class.isAssignableFrom(loaded)) {
       throw new IllegalArgumentException("类型未实现 DomainEvent 接口: " + typeName);
     }
-    Class<? extends DomainEvent> eventClass = (Class<? extends DomainEvent>) loaded;
+    Class<? extends DomainEvent> eventClass = loaded.asSubclass(DomainEvent.class);
     nameToClass.putIfAbsent(typeName, eventClass);
     return eventClass;
   }
