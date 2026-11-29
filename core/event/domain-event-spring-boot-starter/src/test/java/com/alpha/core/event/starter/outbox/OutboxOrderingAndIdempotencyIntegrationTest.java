@@ -228,7 +228,7 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
   }
 
   @DomainEventType("OrderStepEvent")
-  record OrderStepEvent(String orderId, int step, String action, Instant occurredAt)
+  record OrderStepEvent(String aggregateId, int step, String action, Instant occurredAt)
       implements DomainEvent {
   }
 
@@ -275,10 +275,10 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
 
     @Override
     public void handle(OrderStepEvent event) {
-      if (event.orderId().equals(targetFailOrderId)
+      if (event.aggregateId().equals(targetFailOrderId)
           && event.step() == targetFailStep
           && shouldFailOnce.compareAndSet(true, false)) {
-        throw new RuntimeException("模拟瞬时消费失败: orderId=" + event.orderId() + ", step=" + event.step());
+        throw new RuntimeException("模拟瞬时消费失败: aggregateId=" + event.aggregateId() + ", step=" + event.step());
       }
       String ctxBiz = businessIdContext.current().orElse("null");
       String mdcBiz = MDC.get(BusinessIdValidator.MDC_KEY);

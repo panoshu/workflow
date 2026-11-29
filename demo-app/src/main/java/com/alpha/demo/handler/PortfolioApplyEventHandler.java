@@ -37,10 +37,10 @@ public class PortfolioApplyEventHandler {
         String currentBiz = businessIdContext.current().orElse("-");
         log.info(
             "【事件消费-1】申请单已创建: applyId={}, parentBatchId={}, 当前上下文={}",
-            event.applyId(),
+            event.aggregateId(),
             event.parentBatchId(),
             currentBiz);
-        consumedAuditTrail.add("1:ApplyCreated:" + event.applyId() + ":" + currentBiz);
+        consumedAuditTrail.add("1:ApplyCreated:" + event.aggregateId() + ":" + currentBiz);
       }
     };
   }
@@ -57,11 +57,11 @@ public class PortfolioApplyEventHandler {
       public void handle(BalanceQueriedEvent event) {
         String currentBiz = businessIdContext.current().orElse("-");
         log.info(
-            "【事件消费-2】组合余额核验完成: applyId={}, 可用总市值={}, 当前上下文={}",
-            event.applyId(),
+            "【事件消费-2】组合余额核验完成: aggregateId={}, 可用总市值={}, 当前上下文={}",
+            event.aggregateId(),
             event.totalAvailableMarketValue(),
             currentBiz);
-        consumedAuditTrail.add("2:BalanceQueried:" + event.applyId() + ":" + currentBiz);
+        consumedAuditTrail.add("2:BalanceQueried:" + event.aggregateId() + ":" + currentBiz);
       }
     };
   }

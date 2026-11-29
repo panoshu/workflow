@@ -30,6 +30,8 @@
 
     <retrofit-spring-boot-starter.version>4.2.1</retrofit-spring-boot-starter.version>
     <rocketmq-spring-boot-starter.version>2.3.6</rocketmq-spring-boot-starter.version>
+    <fesod.version>2.1.0-incubating</fesod.version>
+    <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
 
 
     <!-- Plugin Dependency Versions -->
@@ -43,6 +45,7 @@
     <module>core</module>
     <module>external-service</module>
     <module>demo-app</module>
+    <module>file-service</module>
   </modules>
 
   <dependencyManagement>
@@ -189,6 +192,23 @@
         <groupId>com.alpha</groupId>
         <artifactId>external-api</artifactId>
         <version>${project.version}</version>
+      </dependency>
+
+      <!-- File Service Modules & Dependencies -->
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>file-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.fesod</groupId>
+        <artifactId>fesod-sheet</artifactId>
+        <version>${fesod.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.openhtmltopdf</groupId>
+        <artifactId>openhtmltopdf-pdfbox</artifactId>
+        <version>${openhtmltopdf.version}</version>
       </dependency>
 
 

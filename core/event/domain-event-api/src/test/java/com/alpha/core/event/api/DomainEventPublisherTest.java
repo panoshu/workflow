@@ -67,7 +67,7 @@ class DomainEventPublisherTest {
   record DummyId(String value) implements Identifier<String> {
   }
 
-  record StepEvent(int step, Instant occurredAt) implements DomainEvent {
+  record StepEvent(String aggregateId, int step, Instant occurredAt) implements DomainEvent {
   }
 
   static class DummyAggregate extends AggregateRoot<DummyId> {
@@ -76,8 +76,8 @@ class DomainEventPublisherTest {
     }
 
     void executeSteps() {
-      registerEvent(new StepEvent(1, Instant.now()));
-      registerEvents(List.of(new StepEvent(2, Instant.now()), new StepEvent(3, Instant.now())));
+      registerEvent(new StepEvent("agg-123", 1, Instant.now()));
+      registerEvents(List.of(new StepEvent("agg-123", 2, Instant.now()), new StepEvent("agg-123", 3, Instant.now())));
     }
   }
 }

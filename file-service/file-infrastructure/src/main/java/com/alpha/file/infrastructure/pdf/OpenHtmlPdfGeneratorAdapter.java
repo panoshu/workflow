@@ -1,0 +1,25 @@
+package com.alpha.file.infrastructure.pdf;
+
+import com.alpha.file.domain.port.PdfGeneratorPort;
+import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
+import org.springframework.stereotype.Component;
+
+import java.io.OutputStream;
+import java.util.Map;
+
+@Component
+public class OpenHtmlPdfGeneratorAdapter implements PdfGeneratorPort {
+
+  @Override
+  public void generate(String templateCode, Map<String, Object> dataModel, OutputStream outputStream) {
+    try {
+      String html = "<html><body><h1>Template: " + templateCode + "</h1></body></html>";
+      PdfRendererBuilder builder = new PdfRendererBuilder();
+      builder.withHtmlContent(html, null);
+      builder.toStream(outputStream);
+      builder.run();
+    } catch (Exception ex) {
+      throw new RuntimeException("PDF 生成失败: template=" + templateCode, ex);
+    }
+  }
+}

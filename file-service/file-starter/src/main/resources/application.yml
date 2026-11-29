@@ -1,0 +1,22 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: file-service
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 100MB
+      max-request-size: 100MB
+      file-size-threshold: 1MB
+
+file:
+  storage:
+    type: local
+    local:
+      base-dir: ${FILE_LOCAL_DIR:/data/file-service/storage}
+  token:
+    ttl-seconds: 600
+  parse:
+    profiles-location: classpath*:form-profiles/*.yml

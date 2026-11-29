@@ -7,6 +7,8 @@ import java.time.Instant;
  */
 public interface DomainEvent {
 
+  String aggregateId();
+
   /**
    * 事件发生时间。
    */

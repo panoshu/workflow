@@ -4,7 +4,7 @@ import com.alpha.core.observability.api.BusinessIdContext;
 import com.alpha.core.observability.starter.OtelBusinessIdContext;
 import com.alpha.core.observability.starter.async.OtelContextTaskDecorator;
 import com.alpha.core.observability.starter.web.BusinessIdHeaderResolver;
-import com.alpha.core.observability.starter.web.BusinessIdIngressInterceptor;
+import com.alpha.core.observability.starter.web.BusinessIdServletFilter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -38,7 +38,7 @@ class ObservabilityAutoConfigurationTest {
           assertThat(context.getBean(TaskDecorator.class))
               .isInstanceOf(OtelContextTaskDecorator.class);
           assertThat(context).hasSingleBean(BusinessIdHeaderResolver.class);
-          assertThat(context).hasSingleBean(BusinessIdIngressInterceptor.class);
+          assertThat(context).hasSingleBean(BusinessIdServletFilter.class);
         });
   }
 
@@ -50,7 +50,7 @@ class ObservabilityAutoConfigurationTest {
           assertThat(context).hasSingleBean(BusinessIdContext.class);
           assertThat(context).hasSingleBean(TaskDecorator.class);
           assertThat(context).doesNotHaveBean(BusinessIdHeaderResolver.class);
-          assertThat(context).doesNotHaveBean(BusinessIdIngressInterceptor.class);
+          assertThat(context).doesNotHaveBean(BusinessIdServletFilter.class);
         });
   }
 
@@ -63,7 +63,7 @@ class ObservabilityAutoConfigurationTest {
             context -> {
               assertThat(context).doesNotHaveBean(BusinessIdContext.class);
               assertThat(context).doesNotHaveBean(TaskDecorator.class);
-              assertThat(context).doesNotHaveBean(BusinessIdIngressInterceptor.class);
+              assertThat(context).doesNotHaveBean(BusinessIdServletFilter.class);
             });
   }
 

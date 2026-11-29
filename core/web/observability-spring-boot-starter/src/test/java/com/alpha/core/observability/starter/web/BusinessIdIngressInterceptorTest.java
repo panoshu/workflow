@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.concurrent.Callable;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,13 +35,13 @@ class BusinessIdIngressInterceptorTest {
     businessIdContext = new OtelBusinessIdContext(BusinessIdValidator.HEADER_NAME, true);
     BusinessIdHeaderResolver resolver =
         new BusinessIdHeaderResolver(BusinessIdValidator.HEADER_NAME);
-    BusinessIdIngressInterceptor interceptor =
-        new BusinessIdIngressInterceptor(businessIdContext, resolver);
+    BusinessIdServletFilter interceptor =
+        new BusinessIdServletFilter(businessIdContext, resolver, List.of(), List.of());
 
     mockMvc =
         MockMvcBuilders.standaloneSetup(new DummyController(businessIdContext))
             .setControllerAdvice(new DummyExceptionAdvice())
-            .addInterceptors(interceptor)
+            .addFilter(interceptor)
             .build();
   }
 

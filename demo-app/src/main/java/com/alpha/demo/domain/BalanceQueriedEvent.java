@@ -9,7 +9,7 @@ import java.time.Instant;
  * 事件 2：外部交易系统组合可用市值核验完成
  */
 public record BalanceQueriedEvent(
-    String applyId,
+    String aggregateId,
     String portfolioCode,
     int itemCount,
     BigDecimal totalAvailableMarketValue,
