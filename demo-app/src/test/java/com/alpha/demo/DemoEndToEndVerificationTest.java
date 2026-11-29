@@ -62,7 +62,7 @@ class DemoEndToEndVerificationTest {
     // 1. 验证 Bean Validation + GlobalExceptionHandler（空 portfolioCode 统一包装为 ApiResult 400）
     mockMvc
         .perform(
-            post("/demo/portfolios/batches")
+            post("/api/v1/demo/portfolios/batches")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"portfolioCode\":\"\"}"))
         .andExpect(status().isBadRequest())
@@ -72,7 +72,7 @@ class DemoEndToEndVerificationTest {
     MvcResult batchResult =
         mockMvc
             .perform(
-                post("/demo/portfolios/batches")
+                post("/api/v1/demo/portfolios/batches")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"portfolioCode\":\"PF-888\"}"))
             .andExpect(status().isOk())
@@ -107,7 +107,7 @@ class DemoEndToEndVerificationTest {
     MvcResult applyResult =
         mockMvc
             .perform(
-                post("/demo/portfolios/batches/{batchId}/applies", batchId)
+                post("/api/v1/demo/portfolios/batches/{batchId}/applies", batchId)
                     .header(BusinessIdValidator.HEADER_NAME, batchId)
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"portfolioCode\":\"PF-888\"}"))
@@ -152,7 +152,7 @@ class DemoEndToEndVerificationTest {
     // 4. 携带申请单号请求异常接口，验证 GlobalExceptionHandler 捕获异常后仍保留 X-Business-Id
     mockMvc
         .perform(
-            get("/demo/portfolios/simulate-error")
+            get("/api/v1/demo/portfolios/simulate-error")
                 .header(BusinessIdValidator.HEADER_NAME, applyId))
         .andExpect(status().isInternalServerError())
         .andExpect(jsonPath("$.isSuccess").value(false))

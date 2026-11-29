@@ -6,6 +6,7 @@ public record FormParseProfile(
     String profileKey,
     String bizType,
     String description,
+    List<String> splitBy,
     List<KvAnchor> headerAnchors,
     List<KvAnchor> footerAnchors,
     TableSection tableSection,

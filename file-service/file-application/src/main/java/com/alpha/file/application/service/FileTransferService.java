@@ -77,6 +77,7 @@ public class FileTransferService {
         null,
         Instant.now().plusSeconds(ttlSeconds));
     tokenStore.save(token);
+    log.info("签发传输令牌: type={}, bizType={}, userId={}, expiresAt={}", token.type(), token.bizType(), userId, token.expiresAt());
     return token;
   }
 
@@ -96,6 +97,7 @@ public class FileTransferService {
         file.id().value(),
         Instant.now().plusSeconds(ttlSeconds));
     tokenStore.save(token);
+    log.info("签发传输令牌: type={}, bizType={}, userId={}, expiresAt={}", token.type(), token.bizType(), userId, token.expiresAt());
     return token;
   }
 
@@ -147,7 +149,9 @@ public class FileTransferService {
 
   public FileObject consumeDownloadToken(String tokenStr) {
     TransferToken token = tokenStore.consumeDownloadToken(tokenStr);
-    return getMetadata(token.targetFileId());
+    FileObject file = getMetadata(token.targetFileId());
+    log.info("核销下载令牌并开始流式下载: fileId={}, filename={}, size={}", file.id().value(), file.originalFilename(), file.size());
+    return file;
   }
 
   @WithBusinessId(value = "#fileId")

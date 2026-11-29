@@ -4,10 +4,18 @@ import com.alpha.file.domain.model.FileObject;
 
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.List;
 
 public interface FormParseHandler {
 
-  ParseSummary parseToNdjson(FileObject sourceFile, InputStream excelStream, Path ndjsonOut);
+  ParseOutput parseToSplits(FileObject sourceFile, InputStream excelStream, Path workDir);
 
-  record ParseSummary(int totalRows, int errorCount) {}
+  record SplitPart(String splitKey, Path ndjsonPath, int rowCount, int errorCount) {}
+
+  record ParseOutput(
+      int totalRows,
+      int errorCount,
+      List<SplitPart> splits,
+      Path errorReportExcelPath
+  ) {}
 }

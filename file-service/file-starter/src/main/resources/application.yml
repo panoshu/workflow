@@ -15,6 +15,10 @@ spring:
       schema-locations:
         - classpath:schema/domain_event.sql
         - classpath:schema/file_service_schema.sql
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
   servlet:
     multipart:
       enabled: true
@@ -26,15 +30,19 @@ identifier:
   scan-packages:
     - com.alpha.file.domain.model
 
-  data:
-    redis:
-      host: 127.0.0.1
-      port: 6379
-
 rocketmq:
   name-server: 127.0.0.1:9876
   producer:
     group: file-service-producer
+    send-message-timeout: 5000
+    retry-times-when-send-failed: 2
+    retry-times-when-send-async-failed: 2
+    max-message-size: 4194304
+#   若 file-service 后续也需消费领域事件，可按需开启消费者配置
+#  consumer:
+#    group: file-service-consumer
+#    pull-batch-size: 32
+#    consume-thread-max: 20
 
 alpha:
   domain-event:

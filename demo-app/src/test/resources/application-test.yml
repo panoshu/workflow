@@ -4,6 +4,12 @@ spring:
     driver-class-name: org.h2.Driver
     username: sa
     password:
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:schema/domain_event.sql
+        - classpath:schema/t_id_generator.sql
 
 alpha:
   domain-event:

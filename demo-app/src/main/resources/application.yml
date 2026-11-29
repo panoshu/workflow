@@ -9,12 +9,12 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: app
     password: app
-#  sql:
-#    init:
-#      mode: always
-#      schema-locations:
-#        - classpath:schema/domain_event.sql
-#        - classpath:schema/t_id_generator.sql
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:schema/domain_event.sql
+        - classpath:schema/t_id_generator.sql
 
 alpha:
   external:
@@ -22,11 +22,20 @@ alpha:
       base-url: http://localhost:58081
   file:
     base-url: http://localhost:58085
+  domain-event:
+    rocketmq:
+      enabled: true
+      topic-mappings:
+        file.uploaded.v1: TOPIC_FILE_EVENTS
+        file.form.parsed.v1: TOPIC_FILE_EVENTS
 
 rocketmq:
   name-server: 127.0.0.1:9876
   producer:
     group: demo-app-producer
+  consumer:
+    group: demo-app-consumer
+
 
 identifier:
   scan-packages:

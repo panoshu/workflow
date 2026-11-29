@@ -4,6 +4,8 @@ import com.alpha.core.domain.entity.AggregateRoot;
 import com.alpha.file.domain.event.FileParsedEvent;
 import com.alpha.file.domain.event.FileUploadedEvent;
 
+import java.util.List;
+
 import java.time.Instant;
 import java.util.Map;
 import java.util.Objects;
@@ -98,10 +100,16 @@ public class FileObject extends AggregateRoot<FileId> {
         usage, bizType, bizContext, uploadedBy, createdAt);
   }
 
-  public void markFormParsed(String parsedDataFileId, String errorReportFileId, int totalRows, int errorCount) {
+  public void markFormParsed(
+      String parsedDataFileId,
+      List<SplitFileInfo> splits,
+      String errorReportFileId,
+      int totalRows,
+      int errorCount) {
     registerEvent(new FileParsedEvent(
         id().value(), Instant.now(), bizType, bizContext,
-        parsedDataFileId, errorReportFileId, totalRows, errorCount));
+        parsedDataFileId, splits == null ? List.of() : List.copyOf(splits),
+        errorReportFileId, errorCount > 0, totalRows, errorCount));
   }
 
   public String storageKey() { return storageKey; }

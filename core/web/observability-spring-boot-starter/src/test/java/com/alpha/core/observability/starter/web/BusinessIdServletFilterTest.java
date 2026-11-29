@@ -23,8 +23,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 
-@DisplayName("BusinessIdIngressInterceptor MockMvc 同步/异常/异步生命周期集成测试")
-class BusinessIdIngressInterceptorTest {
+@DisplayName("BusinessIdServletFilter MockMvc 同步/异常/异步生命周期集成测试")
+class BusinessIdServletFilterTest {
 
   private BusinessIdContext businessIdContext;
   private MockMvc mockMvc;
@@ -35,13 +35,19 @@ class BusinessIdIngressInterceptorTest {
     businessIdContext = new OtelBusinessIdContext(BusinessIdValidator.HEADER_NAME, true);
     BusinessIdHeaderResolver resolver =
         new BusinessIdHeaderResolver(BusinessIdValidator.HEADER_NAME);
-    BusinessIdServletFilter interceptor =
-        new BusinessIdServletFilter(businessIdContext, resolver, List.of(), List.of());
+    BusinessIdServletFilter filter =
+        new BusinessIdServletFilter(
+            businessIdContext,
+            resolver,
+            List.of("/api/**"),
+            List.of("/api/excluded/**"),
+            BusinessIdValidator.HEADER_NAME,
+            true);
 
     mockMvc =
         MockMvcBuilders.standaloneSetup(new DummyController(businessIdContext))
             .setControllerAdvice(new DummyExceptionAdvice())
-            .addFilter(interceptor)
+            .addFilter(filter)
             .build();
   }
 
@@ -59,7 +65,6 @@ class BusinessIdIngressInterceptorTest {
         .andExpect(content().string("ctx=BAT2026112801,mdc=BAT2026112801"))
         .andExpect(header().string(BusinessIdValidator.HEADER_NAME, "BAT2026112801"));
 
-    // 请求结束后线程必须零残留
     assertThat(businessIdContext.current()).isEmpty();
     assertThat(MDC.get(BusinessIdValidator.MDC_KEY)).isNull();
   }
@@ -78,12 +83,13 @@ class BusinessIdIngressInterceptorTest {
   }
 
   @Test
-  @DisplayName("3. Controller 抛出业务异常时，上下文也必须在 afterCompletion 中彻底清理")
-  void shouldCleanUpContextWhenControllerThrowsException() throws Exception {
+  @DisplayName("3. 请求中途通过 bindToRequest 切换子 ID 后抛出异常，全局异常处理器应保留新 ID 且最终清理")
+  void shouldRetainReboundBusinessIdInExceptionHandlerAndCleanUp() throws Exception {
     mockMvc
-        .perform(get("/api/boom").header(BusinessIdValidator.HEADER_NAME, "ERR2026112801"))
+        .perform(post("/api/rebind-and-boom").header(BusinessIdValidator.HEADER_NAME, "BAT2026112801"))
         .andExpect(status().isInternalServerError())
-        .andExpect(content().string("failed:ERR2026112801"));
+        .andExpect(content().string("failed:APPLY2026112999"))
+        .andExpect(header().string(BusinessIdValidator.HEADER_NAME, "APPLY2026112999"));
 
     assertThat(businessIdContext.current()).isEmpty();
     assertThat(MDC.get(BusinessIdValidator.MDC_KEY)).isNull();
@@ -101,7 +107,19 @@ class BusinessIdIngressInterceptorTest {
   }
 
   @Test
-  @DisplayName("5. Servlet Async 异步请求场景下，异步分派启动时释放容器线程 Scope，重新 dispatch 时重建并最终清理")
+  @DisplayName("5. 命中 excludePatterns 的路径应跳过过滤器解析与绑定")
+  void shouldSkipExcludedPath() throws Exception {
+    mockMvc
+        .perform(get("/api/excluded/health").header(BusinessIdValidator.HEADER_NAME, "BAT2026112801"))
+        .andExpect(status().isOk())
+        .andExpect(content().string("ctx=none,mdc=null"));
+
+    assertThat(businessIdContext.current()).isEmpty();
+    assertThat(MDC.get(BusinessIdValidator.MDC_KEY)).isNull();
+  }
+
+  @Test
+  @DisplayName("6. Servlet Async 异步请求场景下，异步启动释放线程 Scope，重新 dispatch 时重建并最终清理")
   void shouldHandleServletAsyncLifecycleProperly() throws Exception {
     MvcResult mvcResult =
         mockMvc
@@ -109,7 +127,7 @@ class BusinessIdIngressInterceptorTest {
             .andExpect(request().asyncStarted())
             .andReturn();
 
-    // afterConcurrentHandlingStarted 已执行，当前测试调用线程不应残留 Scope
+    // 容器线程离开 Filter 时必须已清理 ThreadLocal，不残留 Scope
     assertThat(businessIdContext.current()).isEmpty();
     assertThat(MDC.get(BusinessIdValidator.MDC_KEY)).isNull();
 
@@ -139,14 +157,20 @@ class BusinessIdIngressInterceptorTest {
           + MDC.get(BusinessIdValidator.MDC_KEY);
     }
 
+    @GetMapping("/api/excluded/health")
+    public String excludedHealth() {
+      return echo();
+    }
+
     @PostMapping("/api/create")
     public String create() {
       return context.callWith("APP2026112888", () -> "created:" + context.current().orElse(""));
     }
 
-    @GetMapping("/api/boom")
-    public String boom() {
-      throw new IllegalStateException("boom");
+    @PostMapping("/api/rebind-and-boom")
+    public String rebindAndBoom() {
+      context.bindToRequest("APPLY2026112999");
+      throw new IllegalStateException("downstream failed after rebind");
     }
 
     @GetMapping("/api/async")

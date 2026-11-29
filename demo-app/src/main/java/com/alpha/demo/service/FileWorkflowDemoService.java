@@ -13,6 +13,7 @@ import com.alpha.file.api.dto.FileUsageDto;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FileWorkflowDemoService {
@@ -35,6 +37,7 @@ public class FileWorkflowDemoService {
   private final DomainEventPublisher domainEventPublisher;
 
   public FileDtos.UploadTokenResponse applyUploadToken(String bizType, String customerCode, FileUsageDto usage, String userId) {
+    log.info("applyUploadToken, start call fileServiceClient.issueUploadToken");
     ApiResult<FileDtos.UploadTokenResponse> res = fileServiceClient.issueUploadToken(
         new FileDtos.IssueUploadTokenRequest(
             bizType,
@@ -48,14 +51,17 @@ public class FileWorkflowDemoService {
   }
 
   public FileDtos.DownloadTokenResponse applyDownloadToken(String fileId, String userId) {
+    log.info("applyDownloadToken, start call fileServiceClient.issueDownloadToken");
     return fileServiceClient.issueDownloadToken(new FileDtos.IssueDownloadTokenRequest(fileId, userId)).data();
   }
 
   public FileDtos.FileMetadataResponse getFileMetadata(String fileId) {
+    log.info("getFileMetadata, start call fileServiceClient.getMetadata");
     return fileServiceClient.getMetadata(fileId).data();
   }
 
   public List<JsonNode> fetchParsedRows(String parsedDataFileId) {
+    log.info("fetchParsedRows, start call fileServiceRestClient.get");
     return fileServiceRestClient.get()
         .uri("/api/v1/files/{fileId}/stream", parsedDataFileId)
         .exchange((req, resp) -> {
@@ -73,12 +79,14 @@ public class FileWorkflowDemoService {
   }
 
   public FileDtos.FileGenerateResponse generateStandardForm(FileDtos.FileGenerateRequest request) {
+    log.info("generateStandardForm, start call fileServiceClient.generateFromTemplate");
     return fileServiceClient.generateFromTemplate(request).data();
   }
 
   @Transactional(rollbackFor = Exception.class)
   @WithBusinessId(value = "#sourceFileId")
   public ApplyId createApplyFromParsedForm(String sourceFileId, String planCode, int rowCount) {
+    log.info("createApplyFromParsedForm, start create apply from parsed form");
     BatchId batchId = new BatchId(sourceFileId);
     ApplyId applyId = idGenerator.nextId(ApplyId.class);
     ApplyAggregate apply = ApplyAggregate.create(applyId, batchId, planCode);

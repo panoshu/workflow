@@ -5,6 +5,7 @@ import com.alpha.file.domain.event.FileParsedEvent;
 import com.alpha.file.domain.event.FileUploadedEvent;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,7 +31,7 @@ class FileObjectTest {
     assertThat(file.domainEvents().get(0)).isInstanceOf(FileUploadedEvent.class);
 
     file.clearDomainEvents();
-    file.markFormParsed("f-2", null, 10, 0);
+    file.markFormParsed("f-2", List.of(new SplitFileInfo("PROD-A", "f-2", 10, 0)), null, 10, 0);
     assertThat(file.domainEvents()).hasSize(1);
     assertThat(file.domainEvents().get(0)).isInstanceOf(FileParsedEvent.class);
   }

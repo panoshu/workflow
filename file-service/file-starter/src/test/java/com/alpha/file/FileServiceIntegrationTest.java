@@ -112,6 +112,9 @@ class FileServiceIntegrationTest {
     String fileId = uploadViaToken("invalid-form.xlsx", excelBytes);
 
     String parsedDataFileId = awaitParsedEventAndGetDataFileId(fileId, 1, 1);
+    // 验证生成了可下载的错误明细 Excel
+    String errFileId = jdbcClient.sql("SELECT payload FROM domain_event_outbox WHERE business_id = :bid AND event_type = 'file.form.parsed.v1'").param("bid", fileId).query(String.class).single();
+    assertThat(readJson(errFileId).get("errorReportFileId").asText()).isNotBlank();
     String ndjson = performAsyncGetString("/api/v1/files/" + parsedDataFileId + "/stream");
 
     JsonNode firstRow = readJson(ndjson.lines().findFirst().orElseThrow());

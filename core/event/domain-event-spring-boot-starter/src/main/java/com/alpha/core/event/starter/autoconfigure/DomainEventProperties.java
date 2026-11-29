@@ -19,7 +19,8 @@ public record DomainEventProperties(
       @DefaultValue("4") int relayThreads,
       @DefaultValue("30000") long lockLeaseMs,
       @DefaultValue("7") int retentionDays,
-      @DefaultValue("0 0 3 * * ?") String cleanupCron) {
+      @DefaultValue("0 0 3 * * ?") String cleanupCron,
+      @DefaultValue("true") boolean virtualThreads) {
   }
 
   public record RocketMqProperties(

@@ -8,9 +8,11 @@ import com.alpha.file.application.port.FormParseHandler;
 import com.alpha.file.domain.exception.FileError;
 import com.alpha.file.domain.model.FileId;
 import com.alpha.file.domain.model.FileObject;
+import com.alpha.file.domain.model.SplitFileInfo;
 import com.alpha.file.domain.port.FileObjectRepository;
 import com.alpha.file.domain.port.ObjectStoragePort;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,10 +20,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
-@Slf4j
 @Service
 public class FormParseService {
+
+  private static final Logger log = LoggerFactory.getLogger(FormParseService.class);
 
   private final IdGenerator idGenerator;
   private final ObjectStoragePort storagePort;
@@ -46,32 +52,65 @@ public class FormParseService {
   @WithBusinessId(value = "#sourceFile.id()")
   @Transactional(rollbackFor = Exception.class)
   public void parseAndPublishAsync(FileObject sourceFile) {
-    Path tempNdjson = null;
-    try (InputStream excelStream = storagePort.get(sourceFile.storageKey())) {
-      tempNdjson = Files.createTempFile("parsed-", ".ndjson");
-      FormParseHandler.ParseSummary summary = formParseHandler.parseToNdjson(sourceFile, excelStream, tempNdjson);
-
-      FileId parsedId = idGenerator.nextId(FileId.class);
-      String ndjsonKey = "derived/" + parsedId.value() + ".ndjson";
-      long size = Files.size(tempNdjson);
-      try (InputStream ndjsonIn = Files.newInputStream(tempNdjson)) {
-        storagePort.put(ndjsonKey, ndjsonIn, size, "application/x-ndjson");
+    log.info("开始异步流式解析表单: sourceFileId={}, bizType={}, filename={}",
+        sourceFile.id().value(), sourceFile.bizType(), sourceFile.originalFilename());
+    Path workDir = null;
+    try {
+      workDir = Files.createTempDirectory("form-parse-");
+      FormParseHandler.ParseOutput output;
+      try (InputStream excelStream = storagePort.get(sourceFile.storageKey())) {
+        output = formParseHandler.parseToSplits(sourceFile, excelStream, workDir);
       }
 
-      FileObject derived = FileObject.createDerived(
-          parsedId, ndjsonKey, sourceFile.originalFilename() + ".ndjson",
-          "application/x-ndjson", size, null,
-          sourceFile.bizType(), sourceFile.bizContext(), sourceFile.uploadedBy());
-      fileRepository.save(derived);
+      List<SplitFileInfo> splitInfos = new ArrayList<>();
+      for (FormParseHandler.SplitPart part : output.splits()) {
+        FileId splitFileId = idGenerator.nextId(FileId.class);
+        String ndjsonKey = "derived/" + splitFileId.value() + "_" + part.splitKey() + ".ndjson";
+        long size = Files.size(part.ndjsonPath());
+        try (InputStream in = Files.newInputStream(part.ndjsonPath())) {
+          storagePort.put(ndjsonKey, in, size, "application/x-ndjson");
+        }
+        FileObject derived = FileObject.createDerived(
+            splitFileId, ndjsonKey, sourceFile.originalFilename() + "." + part.splitKey() + ".ndjson",
+            "application/x-ndjson", size, null,
+            sourceFile.bizType(), sourceFile.bizContext(), sourceFile.uploadedBy());
+        fileRepository.save(derived);
+        splitInfos.add(new SplitFileInfo(part.splitKey(), splitFileId.value(), part.rowCount(), part.errorCount()));
+      }
 
-      sourceFile.markFormParsed(parsedId.value(), null, summary.totalRows(), summary.errorCount());
+      String errorReportFileId = null;
+      if (output.errorReportExcelPath() != null && Files.exists(output.errorReportExcelPath())) {
+        FileId errId = idGenerator.nextId(FileId.class);
+        String errKey = "derived/" + errId.value() + "_errors.xlsx";
+        long errSize = Files.size(output.errorReportExcelPath());
+        try (InputStream errIn = Files.newInputStream(output.errorReportExcelPath())) {
+          storagePort.put(errKey, errIn, errSize,
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        }
+        FileObject errFile = FileObject.createDerived(
+            errId, errKey, "校验错误_" + sourceFile.originalFilename(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            errSize, null, sourceFile.bizType(), sourceFile.bizContext(), sourceFile.uploadedBy());
+        fileRepository.save(errFile);
+        errorReportFileId = errId.value();
+      }
+
+      String defaultParsedId = splitInfos.isEmpty() ? null : splitInfos.get(0).parsedDataFileId();
+      sourceFile.markFormParsed(defaultParsedId, splitInfos, errorReportFileId, output.totalRows(), output.errorCount());
       eventPublisher.publishFrom(sourceFile);
-      log.info("表单流式解析完成并发布事件: sourceFileId={}, parsedDataFileId={}, totalRows={}, errorCount={}", sourceFile.id().value(), parsedId.value(), summary.totalRows(), summary.errorCount());
+
+      log.info("表单解析完成并发布 file.form.parsed.v1 事件: sourceFileId={}, totalRows={}, errorCount={}, splitCount={}, errorReportFileId={}, splits={}",
+          sourceFile.id().value(), output.totalRows(), output.errorCount(), splitInfos.size(), errorReportFileId, splitInfos);
     } catch (Exception ex) {
+      log.error("表单解析失败: sourceFileId={}", sourceFile.id().value(), ex);
       throw new SystemException(FileError.FORM_PARSE_FAILED, ex).withContext("fileId", sourceFile.id().value());
     } finally {
-      if (tempNdjson != null) {
-        try { Files.deleteIfExists(tempNdjson); } catch (Exception ignored) {}
+      if (workDir != null) {
+        try (var walk = Files.walk(workDir)) {
+          walk.sorted(Comparator.reverseOrder()).forEach(path -> {
+            try { Files.deleteIfExists(path); } catch (Exception ignored) {}
+          });
+        } catch (Exception ignored) {}
       }
     }
   }

@@ -63,15 +63,15 @@ class FileWorkflowDemoTest {
     when(fileServiceClient.generateFromTemplate(any())).thenReturn(ApiResult.success(
         new FileDtos.FileGenerateResponse("gen-1", "out.xlsx", 2048L)));
 
-    mockMvc.perform(post("/demo/files/upload-tokens"))
+    mockMvc.perform(post("/api/v1/demo/files/upload-tokens"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.token").value("tok-up"));
 
-    mockMvc.perform(post("/demo/files/f-1/download-tokens"))
+    mockMvc.perform(post("/api/v1/demo/files/f-1/download-tokens"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.token").value("tok-dl"));
 
-    mockMvc.perform(post("/demo/files/generate-standard")
+    mockMvc.perform(post("/api/v1/demo/files/generate-standard")
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"bizType\":\"ANNUITY_ENROLL\",\"templateCode\":\"enterprise-annuity-enroll-template\",\"targetFormat\":\"EXCEL\"}"))
         .andExpect(status().isOk())
@@ -81,12 +81,19 @@ class FileWorkflowDemoTest {
     transactionTemplate.executeWithoutResult(status ->
         domainEventPublisher.publishAll(List.of(
             new FileUploadedIntegrationEvent("f-1", Instant.now(), "ANNUITY_ENROLL", Map.of(), "FORM", "sample.xlsx", 4096L),
-            new FileParsedIntegrationEvent("f-1", Instant.now(), "ANNUITY_ENROLL", Map.of("planCode", "0200010001"), "ndjson-1", null, 3, 0)
+            new FileParsedIntegrationEvent(
+            "f-1", Instant.now(), "ANNUITY_ENROLL", Map.of("planCode", "0200010001"),
+            "ndjson-1",
+            List.of(
+                new FileParsedIntegrationEvent.SplitArtifact("PROD-A", "ndjson-a", 2, 0),
+                new FileParsedIntegrationEvent.SplitArtifact("PROD-B", "ndjson-b", 1, 0)
+            ),
+            null, false, 3, 0)
         ))
     );
 
     await().atMost(5, TimeUnit.SECONDS).untilAsserted(() ->
         assertThat(fileEventHandler.getFileAuditTrail())
-            .containsExactly("UPLOADED:f-1", "PARSED:f-1:errors=0"));
+            .containsExactly("UPLOADED:f-1", "PARSED:f-1:errors=0:splits=2"));
   }
 }

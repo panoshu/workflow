@@ -21,7 +21,6 @@ import org.springframework.boot.web.client.RestTemplateCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.Ordered;
 import org.springframework.core.task.TaskDecorator;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
 
@@ -120,7 +119,9 @@ public class ObservabilityAutoConfiguration {
           businessIdContext,
           headerResolver,
           properties.includePatterns(),
-          properties.excludePatterns());
+          properties.excludePatterns(),
+          properties.headerName(),
+          properties.writeResponseHeader());
     }
 
     @Bean
@@ -130,7 +131,9 @@ public class ObservabilityAutoConfiguration {
           new FilterRegistrationBean<>(filter);
       registration.addUrlPatterns("/*");
       registration.setDispatcherTypes(EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC));
-      registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
+      // RequestContextFilter 默认 order 为 -105，设为 -50 确保 RequestContextHolder 已初始化，
+      // 同时仍早于 Spring Security (0) 与 DispatcherServlet 执行
+      registration.setOrder(-50);
       return registration;
     }
   }

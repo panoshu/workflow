@@ -1,6 +1,8 @@
 profileKey: "ANNUITY_ENROLL:DEFAULT"
 bizType: "ANNUITY_ENROLL"
-description: "企业年金参保登记标准表单（适配示例表单.xlsx）"
+description: "企业年金参保登记标准表单（支持按 CPBH 拆分为多申请单）"
+splitBy:
+  - "productCode"
 
 headerAnchors:
   - label: "企业计划编号"
@@ -36,6 +38,10 @@ columns:
     required: true
     type: INTEGER
     min: 1
+  - code: "CPBH"
+    targetField: "productCode"
+    required: false
+    maxLength: 32
   - code: "XM"
     targetField: "name"
     required: true

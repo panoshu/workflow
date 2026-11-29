@@ -12,12 +12,11 @@ import org.apache.rocketmq.common.message.MessageExt;
 import org.apache.rocketmq.spring.annotation.ConsumeMode;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.spring.core.RocketMQListener;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-@ConditionalOnBean(RocketMqEventConsumerSupport.class)
+//@ConditionalOnBean(RocketMqEventConsumerSupport.class)
 @RocketMQMessageListener(
     topic = "TOPIC_FILE_EVENTS",
     consumerGroup = "demo-app-file-consumer",
