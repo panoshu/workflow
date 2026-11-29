@@ -2,6 +2,7 @@ package com.alpha.core.event.starter.outbox;
 
 import com.alpha.core.domain.entity.AggregateRoot;
 import com.alpha.core.domain.event.DomainEvent;
+import com.alpha.core.domain.event.DomainEventType;
 import com.alpha.core.event.api.DomainEventHandler;
 import com.alpha.core.event.api.DomainEventPublisher;
 import com.alpha.core.observability.api.BusinessIdContext;
@@ -38,9 +39,9 @@ import static org.awaitility.Awaitility.await;
         "spring.datasource.password=",
         "spring.sql.init.schema-locations=classpath:schema/domain_event.sql",
         "alpha.domain-event.outbox.poll-interval-ms=60000", // 关闭干扰轮询，精确控制测试触发时机
-        "alpha.domain-event.outbox.base-backoff-ms=10"
+        "alpha.domain-event.outbox.base-backoff-ms=60000"  // 设为 60s，杜绝测试验证期间意外提前到期
     })
-@DisplayName("领域事件同 BusinessId 顺序发布、队头阻塞保序与幂等消费集成测试")
+@DisplayName("领域事件同 BusinessId 顺序发布、队头阻塞保序、防饥饿与幂等消费集成测试")
 class OutboxOrderingAndIdempotencyIntegrationTest {
 
   @Autowired
@@ -49,8 +50,6 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
   private DomainEventPublisher domainEventPublisher;
   @Autowired
   private OutboxRelayScheduler relayScheduler;
-  @Autowired
-  private OutboxRepository outboxRepository;
   @Autowired
   private TransactionTemplate transactionTemplate;
   @Autowired
@@ -94,7 +93,7 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
   }
 
   @Test
-  @DisplayName("2. 同一 BusinessId 连续产生多个事件，事务提交后自动按序投递并恢复消费者 BusinessId 上下文")
+  @DisplayName("2. 同一 BusinessId 连续产生多个事件，事务提交后自动按序投递并支持 @DomainEventType 逻辑别名")
   void shouldDeliverEventsInStrictOrderWithRestoredBusinessIdContext() {
     businessIdContext.runWith(
         "BIZ-ORDER-888",
@@ -108,7 +107,6 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
                   domainEventPublisher.publishFrom(order);
                 }));
 
-    // 等待 afterCommit 异步触发的投递完成
     await()
         .atMost(5, TimeUnit.SECONDS)
         .untilAsserted(
@@ -118,14 +116,22 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
                         "step=1|ctx=BIZ-ORDER-888|mdc=BIZ-ORDER-888",
                         "step=2|ctx=BIZ-ORDER-888|mdc=BIZ-ORDER-888",
                         "step=3|ctx=BIZ-ORDER-888|mdc=BIZ-ORDER-888"));
+
+    // 验证数据库中落库的是 @DomainEventType 声明的逻辑别名而非硬编码类名
+    List<String> storedTypes =
+        jdbcClient
+            .sql("SELECT DISTINCT event_type FROM domain_event_outbox WHERE business_id = 'BIZ-ORDER-888'")
+            .query(String.class)
+            .list();
+    assertThat(storedTypes).containsExactly("OrderStepEvent");
   }
 
   @Test
-  @DisplayName("3. 队头阻塞保序：同 BusinessId 下第 1 条事件消费失败时，必须阻断第 2 条事件，待第 1 条重试成功后按 1->2 顺序执行")
-  void shouldBlockSubsequentEventsOnSameBusinessIdUntilHeadEventSucceeds() throws Exception {
-    // 预设第 1 步消费首次失败
-    eventHandler.failOnStep1Once.set(true);
+  @DisplayName("3. 队头阻塞保序与防饥饿：BIZ-HOL-001 第 1 条失败退避期间阻断其第 2 条，同时 BIZ-HEALTHY-002 正常投递")
+  void shouldBlockSameBusinessIdUntilHeadSucceedsWithoutStarvingOtherBusinessIds() {
+    eventHandler.failOnOrderAndStep("ORD-HOL", 1);
 
+    // 事务 1：写入故障单据 BIZ-HOL-001 的 step 1 与 step 2
     businessIdContext.runWith(
         "BIZ-HOL-001",
         () ->
@@ -133,11 +139,11 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
                 status -> {
                   OrderAggregate order = new OrderAggregate(new OrderId("ORD-HOL"));
                   order.create(); // step 1（首次将失败）
-                  order.pay(); // step 2（必须被队头阻塞，绝不能先于 step 1 消费）
+                  order.pay(); // step 2（必须被队头阻塞）
                   domainEventPublisher.publishFrom(order);
                 }));
 
-    // 等待首次投递调度结束（step 1 失败回滚，step 2 被阻断未执行）
+    // 等待 step 1 首次失败完成落库（并且确保 step 2 的租约已释放）
     await()
         .atMost(5, TimeUnit.SECONDS)
         .untilAsserted(
@@ -151,18 +157,45 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
               assertThat(retryCount).isEqualTo(1);
             });
 
-    // 验证此时没有任何事件被成功消费（step 2 绝未越过 step 1 执行）
-    assertThat(eventHandler.consumedRecords()).isEmpty();
+    // 事务 2：在 BIZ-HOL-001 退避期间，写入健康单据 BIZ-HEALTHY-002 的事件
+    businessIdContext.runWith(
+        "BIZ-HEALTHY-002",
+        () ->
+            transactionTemplate.executeWithoutResult(
+                status -> {
+                  OrderAggregate healthyOrder = new OrderAggregate(new OrderId("ORD-OK"));
+                  healthyOrder.create(); // step 1
+                  domainEventPublisher.publishFrom(healthyOrder);
+                }));
 
-    // 等待退避窗口（10ms）过去后手动触发下一轮补偿扫描，此时 step 1 恢复正常
-    Thread.sleep(30);
-    relayScheduler.relayPendingEvents();
+    // 验证健康单据立即投递成功，而 BIZ-HOL-001 处于 60s 退避期，其 step 2 绝未越过 step 1 执行
+    await()
+        .atMost(5, TimeUnit.SECONDS)
+        .untilAsserted(
+            () ->
+                assertThat(eventHandler.consumedRecords())
+                    .containsExactly("step=1|ctx=BIZ-HEALTHY-002|mdc=BIZ-HEALTHY-002"));
 
-    // 验证最终严格按 step=1 -> step=2 顺序完成消费
-    assertThat(eventHandler.consumedRecords())
-        .containsExactly(
-            "step=1|ctx=BIZ-HOL-001|mdc=BIZ-HOL-001",
-            "step=2|ctx=BIZ-HOL-001|mdc=BIZ-HOL-001");
+    // 显式模拟 BIZ-HOL-001 退避窗口到期（回拨 next_retry_at 到过去时间）
+    jdbcClient
+        .sql(
+            "UPDATE domain_event_outbox "
+                + "SET next_retry_at = DATEADD('SECOND', -1, CURRENT_TIMESTAMP(6)) "
+                + "WHERE business_id = 'BIZ-HOL-001'")
+        .update();
+
+    // 触发补偿扫描，验证 BIZ-HOL-001 严格按 step=1 -> step=2 顺序恢复
+    await()
+        .atMost(5, TimeUnit.SECONDS)
+        .untilAsserted(
+            () -> {
+              relayScheduler.relayPendingEvents();
+              assertThat(eventHandler.consumedRecords())
+                  .containsExactly(
+                      "step=1|ctx=BIZ-HEALTHY-002|mdc=BIZ-HEALTHY-002",
+                      "step=1|ctx=BIZ-HOL-001|mdc=BIZ-HOL-001",
+                      "step=2|ctx=BIZ-HOL-001|mdc=BIZ-HOL-001");
+            });
   }
 
   @Test
@@ -186,7 +219,6 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
     jdbcClient.sql("UPDATE domain_event_outbox SET status = 'PENDING'").update();
     relayScheduler.relayPendingEvents();
 
-    // 消费记录依然只有 1 条，业务副作用未被重复触发
     assertThat(eventHandler.consumedRecords()).hasSize(1);
   }
 
@@ -195,6 +227,7 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
   record OrderId(String value) implements Identifier<String> {
   }
 
+  @DomainEventType("OrderStepEvent")
   record OrderStepEvent(String orderId, int step, String action, Instant occurredAt)
       implements DomainEvent {
   }
@@ -218,12 +251,21 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
   }
 
   static class RecordingOrderEventHandler implements DomainEventHandler<OrderStepEvent> {
-    final AtomicBoolean failOnStep1Once = new AtomicBoolean(false);
+    private volatile String targetFailOrderId;
+    private volatile int targetFailStep;
+    private final AtomicBoolean shouldFailOnce = new AtomicBoolean(false);
+
     private final BusinessIdContext businessIdContext;
     private final List<String> records = new CopyOnWriteArrayList<>();
 
     RecordingOrderEventHandler(BusinessIdContext businessIdContext) {
       this.businessIdContext = businessIdContext;
+    }
+
+    void failOnOrderAndStep(String orderId, int step) {
+      this.targetFailOrderId = orderId;
+      this.targetFailStep = step;
+      this.shouldFailOnce.set(true);
     }
 
     @Override
@@ -233,8 +275,10 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
 
     @Override
     public void handle(OrderStepEvent event) {
-      if (event.step() == 1 && failOnStep1Once.compareAndSet(true, false)) {
-        throw new RuntimeException("模拟 step=1 瞬时消费失败");
+      if (event.orderId().equals(targetFailOrderId)
+          && event.step() == targetFailStep
+          && shouldFailOnce.compareAndSet(true, false)) {
+        throw new RuntimeException("模拟瞬时消费失败: orderId=" + event.orderId() + ", step=" + event.step());
       }
       String ctxBiz = businessIdContext.current().orElse("null");
       String mdcBiz = MDC.get(BusinessIdValidator.MDC_KEY);
@@ -247,7 +291,9 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
 
     void reset() {
       records.clear();
-      failOnStep1Once.set(false);
+      targetFailOrderId = null;
+      targetFailStep = -1;
+      shouldFailOnce.set(false);
     }
   }
 

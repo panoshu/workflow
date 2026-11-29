@@ -3,15 +3,17 @@ package com.alpha.core.event.starter.outbox;
 import com.alpha.core.domain.event.DomainEvent;
 import com.alpha.core.event.api.DomainEventPublisher;
 import com.alpha.core.observability.api.BusinessIdContext;
+import com.alpha.core.observability.api.TraceContextCodec;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.opentelemetry.api.GlobalOpenTelemetry;
-import io.opentelemetry.context.Context;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 public class OutboxDomainEventPublisher implements DomainEventPublisher {
 
@@ -24,16 +26,19 @@ public class OutboxDomainEventPublisher implements DomainEventPublisher {
   private final ObjectMapper objectMapper;
   private final BusinessIdContext businessIdContext;
   private final OutboxRelayScheduler relayScheduler;
+  private final DomainEventTypeResolver typeResolver;
 
   public OutboxDomainEventPublisher(
       OutboxRepository outboxRepository,
       ObjectMapper objectMapper,
       BusinessIdContext businessIdContext,
-      OutboxRelayScheduler relayScheduler) {
+      OutboxRelayScheduler relayScheduler,
+      DomainEventTypeResolver typeResolver) {
     this.outboxRepository = Objects.requireNonNull(outboxRepository, "outboxRepository must not be null");
     this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper must not be null");
     this.businessIdContext = Objects.requireNonNull(businessIdContext, "businessIdContext must not be null");
     this.relayScheduler = Objects.requireNonNull(relayScheduler, "relayScheduler must not be null");
+    this.typeResolver = Objects.requireNonNull(typeResolver, "typeResolver must not be null");
   }
 
   @Override
@@ -49,16 +54,17 @@ public class OutboxDomainEventPublisher implements DomainEventPublisher {
 
     String currentBizId =
         businessIdContext.current().orElse(OutboxEventRecord.DEFAULT_BUSINESS_ID);
-    String traceParent = captureTraceParent();
+    String traceParent = TraceContextCodec.injectTraceParent();
     Instant now = Instant.now();
 
+    List<OutboxEventRecord> records = new ArrayList<>(events.size());
     for (DomainEvent event : events) {
       Objects.requireNonNull(event, "domainEvent 不能为 null");
       String eventId = UUID.randomUUID().toString().replace("-", "");
-      String eventType = event.getClass().getName();
+      String eventType = typeResolver.resolveTypeName(event);
       String payload = serialize(event);
 
-      OutboxEventRecord record =
+      records.add(
           new OutboxEventRecord(
               null,
               eventId,
@@ -70,9 +76,12 @@ public class OutboxDomainEventPublisher implements DomainEventPublisher {
               OutboxEventRecord.STATUS_PENDING,
               0,
               now,
-              null);
-      outboxRepository.insert(record);
+              null,
+              null,
+              null));
     }
+
+    outboxRepository.insertAll(records);
 
     registerAfterCommitTriggerOnce();
   }
@@ -107,20 +116,5 @@ public class OutboxDomainEventPublisher implements DomainEventPublisher {
     } catch (JsonProcessingException e) {
       throw new IllegalStateException("领域事件序列化失败: " + event.getClass().getName(), e);
     }
-  }
-
-  private String captureTraceParent() {
-    Map<String, String> carrier = new HashMap<>(4);
-    GlobalOpenTelemetry.getPropagators()
-        .getTextMapPropagator()
-        .inject(
-            Context.current(),
-            carrier,
-            (map, key, value) -> {
-              if (map != null) {
-                map.put(key, value);
-              }
-            });
-    return carrier.get("traceparent");
   }
 }

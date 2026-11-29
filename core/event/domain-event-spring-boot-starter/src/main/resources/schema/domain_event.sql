@@ -12,12 +12,16 @@ CREATE TABLE IF NOT EXISTS domain_event_outbox
     retry_count   INT          NOT NULL DEFAULT 0 COMMENT '已重试次数',
     next_retry_at DATETIME(6)  NOT NULL COMMENT '下次允许投递时间(UTC)',
     last_error    VARCHAR(512) NULL COMMENT '最近一次投递失败原因',
+    locked_by     VARCHAR(64)  NULL COMMENT '当前持有租约的实例节点标识',
+    locked_until  TIMESTAMP(6) NULL COMMENT '租约过期时间',
     created_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间(UTC)',
     updated_at    DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间(UTC)',
     PRIMARY KEY (id),
     UNIQUE KEY uk_event_id (event_id),
     KEY idx_status_next_retry_id (status, next_retry_at, id),
-    KEY idx_business_id_status_id (business_id, status, id)
+    KEY idx_business_id_status_id (business_id, status, id),
+    KEY idx_status_retry_biz_id (status, next_retry_at, business_id, id),
+    KEY idx_status_updated_at (status, updated_at)
 ) ENGINE = InnoDB
     DEFAULT CHARSET = utf8mb4
     COLLATE = utf8mb4_0900_ai_ci

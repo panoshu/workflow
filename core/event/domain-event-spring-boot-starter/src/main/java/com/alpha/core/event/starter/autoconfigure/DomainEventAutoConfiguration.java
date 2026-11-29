@@ -2,6 +2,7 @@ package com.alpha.core.event.starter.autoconfigure;
 
 import com.alpha.core.event.api.DomainEventHandler;
 import com.alpha.core.event.api.DomainEventPublisher;
+import com.alpha.core.event.starter.outbox.DomainEventTypeResolver;
 import com.alpha.core.event.starter.outbox.OutboxDomainEventPublisher;
 import com.alpha.core.event.starter.outbox.OutboxRelayScheduler;
 import com.alpha.core.event.starter.outbox.OutboxRepository;
@@ -22,6 +23,7 @@ import org.springframework.boot.autoconfigure.jdbc.JdbcClientAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -30,6 +32,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 
 @AutoConfiguration(
@@ -47,8 +50,18 @@ public class DomainEventAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  public OutboxRepository outboxRepository(JdbcClient jdbcClient) {
-    return new OutboxRepository(jdbcClient);
+  public DomainEventTypeResolver domainEventTypeResolver() {
+    return new DomainEventTypeResolver(Map.of());
+  }
+
+  @Bean
+  @ConditionalOnMissingBean
+  public OutboxRepository outboxRepository(
+      JdbcClient jdbcClient,
+      NamedParameterJdbcTemplate namedJdbcTemplate,
+      PlatformTransactionManager transactionManager) {
+    return new OutboxRepository(
+        jdbcClient, namedJdbcTemplate, new TransactionTemplate(transactionManager));
   }
 
   @Bean
@@ -81,6 +94,7 @@ public class DomainEventAutoConfiguration {
       EventTransport eventTransport,
       ObjectMapper objectMapper,
       BusinessIdContext businessIdContext,
+      DomainEventTypeResolver domainEventTypeResolver,
       Executor domainEventRelayExecutor,
       DomainEventProperties properties) {
     var outbox = properties.outbox();
@@ -89,10 +103,13 @@ public class DomainEventAutoConfiguration {
         eventTransport,
         objectMapper,
         businessIdContext,
+        domainEventTypeResolver,
         domainEventRelayExecutor,
         outbox.batchSize(),
         outbox.maxRetries(),
-        Duration.ofMillis(outbox.baseBackoffMs()));
+        Duration.ofMillis(outbox.baseBackoffMs()),
+        Duration.ofMillis(outbox.lockLeaseMs()),
+        outbox.retentionDays());
   }
 
   @Bean
@@ -101,9 +118,14 @@ public class DomainEventAutoConfiguration {
       OutboxRepository outboxRepository,
       ObjectMapper objectMapper,
       BusinessIdContext businessIdContext,
-      OutboxRelayScheduler relayScheduler) {
+      OutboxRelayScheduler relayScheduler,
+      DomainEventTypeResolver domainEventTypeResolver) {
     return new OutboxDomainEventPublisher(
-        outboxRepository, objectMapper, businessIdContext, relayScheduler);
+        outboxRepository,
+        objectMapper,
+        businessIdContext,
+        relayScheduler,
+        domainEventTypeResolver);
   }
 
   @Configuration(proxyBeanMethods = false)

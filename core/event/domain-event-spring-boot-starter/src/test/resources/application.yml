@@ -1,0 +1,38 @@
+alpha:
+  domain-event:
+    # 是否启用领域事件组件（默认 true）
+    enabled: true
+
+    # 本地发件箱（Transactional Outbox）调度与重试配置
+    outbox:
+      # 定时兜底轮询间隔（毫秒，默认 2000）
+      poll-interval-ms: 2000
+      # 单次扫描抢占的最大事件条数（默认 100）
+      batch-size: 100
+      # 单条事件最大重试次数，超过后标记为 DEAD 死信（默认 6）
+      max-retries: 6
+      # 指数退避基础间隔（毫秒，默认 1000，退避序列为 1s, 2s, 4s, 8s...）
+      base-backoff-ms: 1000
+      # 并发投递工作线程池大小，决定不同 businessId 并发投递的最大并行度（默认 4）
+      relay-threads: 4
+      # 多实例分布式抢占租约时长（毫秒，默认 30000，防止单实例宕机导致记录长期锁定）
+      lock-lease-ms: 30000
+      # 已投递（SENT）历史记录保留天数，<= 0 表示关闭自动清理（默认 7）
+      retention-days: 7
+      # 历史数据清理定时任务 Cron 表达式（默认每天凌晨 3 点执行）
+      cleanup-cron: "0 0 3 * * ?"
+
+    # RocketMQ 顺序集成事件投递配置（仅当类路径与容器中存在 RocketMQTemplate 时生效）
+    rocketmq:
+      # 是否启用 RocketMQ 跨服务投递（默认 true）
+      enabled: true
+      # 顺序消息同步发送超时时间（毫秒，默认 3000）
+      send-timeout-ms: 3000
+      # 事件类型到 RocketMQ 目标 Topic[:Tag] 的映射（优先级高于事件类上的 IntegrationEvent 接口声明）
+      # Key 支持 @DomainEventType 声明的逻辑别名，或事件类的全限定类名
+      topic-mappings:
+        # 示例 1：使用 @DomainEventType 逻辑别名映射（推荐，防类重命名失效）
+        AnnuityContributionApplied: "ANNUITY_TRADE_TOPIC:CONTRIBUTION_APPLIED"
+        AnnuityBatchSettled: "ANNUITY_SETTLE_TOPIC:BATCH_SETTLED"
+        # 示例 2：使用全限定类名映射（也可直接路由到不带 Tag 的 Topic）
+        com.alpha.annuity.domain.event.AccountActivatedEvent: "ANNUITY_ACCOUNT_TOPIC"

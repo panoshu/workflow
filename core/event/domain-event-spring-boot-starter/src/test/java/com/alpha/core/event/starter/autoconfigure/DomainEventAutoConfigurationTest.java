@@ -1,16 +1,22 @@
 package com.alpha.core.event.starter.autoconfigure;
 
 import com.alpha.core.event.api.DomainEventPublisher;
+import com.alpha.core.event.starter.outbox.DomainEventTypeResolver;
 import com.alpha.core.event.starter.outbox.OutboxRelayScheduler;
 import com.alpha.core.event.starter.outbox.OutboxRepository;
 import com.alpha.core.event.starter.transport.EventTransport;
+import com.alpha.core.event.starter.transport.InProcessOrderedEventTransport;
+import com.alpha.core.event.starter.transport.RocketMqEventConsumerSupport;
+import com.alpha.core.event.starter.transport.RocketMqOrderedEventTransport;
 import com.alpha.core.observability.starter.autoconfigure.ObservabilityAutoConfiguration;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -19,27 +25,46 @@ import static org.mockito.Mockito.mock;
 
 @DisplayName("DomainEventAutoConfiguration 自动装配条件测试")
 class DomainEventAutoConfigurationTest {
+
   private final ApplicationContextRunner contextRunner =
       new ApplicationContextRunner()
           .withConfiguration(
               AutoConfigurations.of(
                   ObservabilityAutoConfiguration.class,
                   DomainEventAutoConfiguration.class))
-          // 直接提供核心依赖的 Mock Bean，无需拉起 DataSource / Jdbc / Jackson / Transaction 整套配置
           .withBean(JdbcClient.class, () -> mock(JdbcClient.class))
+          .withBean(NamedParameterJdbcTemplate.class, () -> mock(NamedParameterJdbcTemplate.class))
           .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
           .withBean(ObjectMapper.class, ObjectMapper::new);
 
   @Test
-  @DisplayName("具备 JdbcClient 时应自动装配完整 Outbox 与 Relay 组件")
-  void shouldAutoConfigureWhenJdbcClientPresent() {
+  @DisplayName("具备 JdbcClient 且无 RocketMQTemplate 时，应装配默认进程内 Outbox 完整组件")
+  void shouldAutoConfigureInProcessOutboxWhenJdbcClientPresent() {
     contextRunner.run(
         context -> {
+          assertThat(context).hasSingleBean(DomainEventTypeResolver.class);
           assertThat(context).hasSingleBean(OutboxRepository.class);
-          assertThat(context).hasSingleBean(EventTransport.class);
           assertThat(context).hasSingleBean(OutboxRelayScheduler.class);
           assertThat(context).hasSingleBean(DomainEventPublisher.class);
+          assertThat(context).hasSingleBean(EventTransport.class);
+          assertThat(context.getBean(EventTransport.class))
+              .isInstanceOf(InProcessOrderedEventTransport.class);
+          assertThat(context).doesNotHaveBean(RocketMqEventConsumerSupport.class);
         });
+  }
+
+  @Test
+  @DisplayName("存在 RocketMQTemplate 且启用 RocketMQ 时，应自动装配 RocketMQ 组合通道与消费端支持组件")
+  void shouldAutoConfigureRocketMqTransportWhenRocketMqTemplatePresent() {
+    contextRunner
+        .withBean(RocketMQTemplate.class, () -> mock(RocketMQTemplate.class))
+        .run(
+            context -> {
+              assertThat(context).hasSingleBean(EventTransport.class);
+              assertThat(context.getBean(EventTransport.class))
+                  .isInstanceOf(RocketMqOrderedEventTransport.class);
+              assertThat(context).hasSingleBean(RocketMqEventConsumerSupport.class);
+            });
   }
 
   @Test
@@ -67,8 +92,8 @@ class DomainEventAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("业务服务自定义 EventTransport（如 RocketMQ 顺序投递适配器）时，默认通道应自动退让")
-  void shouldUseCustomInProcessOrderedEventTransportWhenProvided() {
+  @DisplayName("业务服务自定义 EventTransport 时，默认通道应自动退让")
+  void shouldUseCustomEventTransportWhenProvided() {
     EventTransport customTransport = mock(EventTransport.class);
     contextRunner
         .withBean(EventTransport.class, () -> customTransport)

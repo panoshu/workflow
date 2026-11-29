@@ -16,7 +16,10 @@ public record DomainEventProperties(
       @DefaultValue("100") int batchSize,
       @DefaultValue("6") int maxRetries,
       @DefaultValue("1000") long baseBackoffMs,
-      @DefaultValue("4") int relayThreads) {
+      @DefaultValue("4") int relayThreads,
+      @DefaultValue("30000") long lockLeaseMs,
+      @DefaultValue("7") int retentionDays,
+      @DefaultValue("0 0 3 * * ?") String cleanupCron) {
   }
 
   public record RocketMqProperties(

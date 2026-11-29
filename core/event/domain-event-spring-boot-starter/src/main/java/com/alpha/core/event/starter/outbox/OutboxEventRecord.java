@@ -13,7 +13,9 @@ public record OutboxEventRecord(
     String status,
     int retryCount,
     Instant nextRetryAt,
-    String lastError) {
+    String lastError,
+    String lockedBy,
+    Instant lockedUntil) {
 
   public static final String STATUS_PENDING = "PENDING";
   public static final String STATUS_SENT = "SENT";
