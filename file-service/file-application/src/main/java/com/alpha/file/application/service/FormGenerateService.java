@@ -104,7 +104,10 @@ public class FormGenerateService {
         throw new SystemException(FileError.FORM_GENERATE_FAILED, ex).withContext("templateCode", templateCode);
       } finally {
         if (tempOut != null) {
-          try { Files.deleteIfExists(tempOut); } catch (Exception ignored) {}
+          try {
+            Files.deleteIfExists(tempOut);
+          } catch (Exception ignored) {
+          }
         }
       }
     });

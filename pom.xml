@@ -33,6 +33,8 @@
     <fesod.version>2.1.0-incubating</fesod.version>
     <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
     <commons-io.version>2.18.0</commons-io.version>
+    <jetcache.version>2.8.0.RC</jetcache.version>
+    <kryo5.version>5.7.1</kryo5.version>
 
 
     <!-- Plugin Dependency Versions -->
@@ -47,6 +49,7 @@
     <module>external-service</module>
     <module>demo-app</module>
     <module>file-service</module>
+    <module>annuity-process-kernel</module>
   </modules>
 
   <dependencyManagement>
@@ -99,6 +102,12 @@
         <artifactId>jetcache-starter-redis-lettuce</artifactId>
         <version>${jetcache.version}</version>
       </dependency>
+      <dependency>
+        <groupId>com.esotericsoftware.kryo</groupId>
+        <artifactId>kryo5</artifactId>
+        <version>${kryo5.version}</version>
+      </dependency>
+
       <dependency>
         <groupId>org.mapstruct</groupId>
         <artifactId>mapstruct</artifactId>
@@ -166,7 +175,16 @@
         <artifactId>domain-event-spring-boot-starter</artifactId>
         <version>${project.version}</version>
       </dependency>
-
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>cache-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>cache-spring-boot-starter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
 
       <dependency>
         <groupId>com.alpha</groupId>
@@ -224,6 +242,26 @@
       <dependency>
         <groupId>com.alpha</groupId>
         <artifactId>file-adapter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>kernel-domain</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>kernel-application</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>kernel-infrastructure</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>kernel-spring-boot-starter</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

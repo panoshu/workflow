@@ -20,4 +20,5 @@ public record FileParsedEvent(
     boolean hasErrors,
     int totalRows,
     int errorCount
-) implements DomainEvent {}
+) implements DomainEvent {
+}

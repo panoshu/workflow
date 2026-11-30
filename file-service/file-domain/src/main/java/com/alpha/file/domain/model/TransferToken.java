@@ -17,5 +17,5 @@ public record TransferToken(
     String targetFileId,
     Instant expiresAt
 ) {
-  public enum TokenType { UPLOAD, DOWNLOAD }
+  public enum TokenType {UPLOAD, DOWNLOAD}
 }

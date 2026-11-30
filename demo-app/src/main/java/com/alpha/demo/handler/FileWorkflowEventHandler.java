@@ -7,7 +7,9 @@ import com.alpha.demo.service.FileWorkflowDemoService;
 import com.alpha.file.api.dto.FileDtos;
 import com.alpha.file.api.event.FileParsedIntegrationEvent;
 import com.alpha.file.api.event.FileUploadedIntegrationEvent;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -25,8 +27,12 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @RequiredArgsConstructor
 public class FileWorkflowEventHandler {
 
+  private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {
+  };
+
   private final BusinessIdContext businessIdContext;
   private final ObjectProvider<FileWorkflowDemoService> fileWorkflowDemoServiceProvider;
+  private final ObjectMapper objectMapper;
   private final List<String> fileAuditTrail = new CopyOnWriteArrayList<>();
 
   @Bean
@@ -89,9 +95,9 @@ public class FileWorkflowEventHandler {
             for (JsonNode rec : records) {
               String rt = rec.path("recordType").asText();
               if ("ROW".equals(rt)) {
-                detailRows.add(new com.fasterxml.jackson.databind.ObjectMapper().convertValue(rec.get("data"), Map.class));
+                detailRows.add(objectMapper.convertValue(rec.get("data"), MAP_TYPE));
               } else if ("SUMMARY".equals(rt) && rec.has("header")) {
-                headerData.putAll(new com.fasterxml.jackson.databind.ObjectMapper().convertValue(rec.get("header"), Map.class));
+                headerData.putAll(objectMapper.convertValue(rec.get("header"), MAP_TYPE));
               }
             }
             if (!detailRows.isEmpty()) {

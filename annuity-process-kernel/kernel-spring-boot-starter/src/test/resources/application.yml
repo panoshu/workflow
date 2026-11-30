@@ -1,0 +1,39 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:kernel_db;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:schema/domain_event.sql
+        - classpath:schema/annuity_kernel_schema.sql
+
+identifier:
+  scan-packages:
+    - com.alpha.kernel.domain.model
+
+alpha:
+  domain-event:
+    rocketmq:
+      enabled: false
+  cache:
+    enabled: true
+
+jetcache:
+  statIntervalMinutes: 0 # 开发期关闭统计输出，生产环境建议设为 15
+  areaInCacheName: false # JetCache 2.7+ 默认 false，避免 key 前缀重复拼接 default:
+  local:
+    default:
+      type: caffeine
+      keyConvertor: fastjson
+  remote:
+    default:
+      type: redis.lettuce
+      keyConvertor: fastjson
+      broadcastChannel: annuity-cache-sync # 开启 sync-local: true 时用于多实例失效广播
+      valueEncoder: kryo5
+      valueDecoder: kryo5
+      uri: redis://127.0.0.1:6379

@@ -26,5 +26,6 @@ public record FileParsedIntegrationEvent(
       String parsedDataFileId,
       int rowCount,
       int errorCount
-  ) {}
+  ) {
+  }
 }

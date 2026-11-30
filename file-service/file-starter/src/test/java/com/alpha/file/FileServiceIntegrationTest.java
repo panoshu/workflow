@@ -34,14 +34,9 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -182,8 +177,14 @@ class FileServiceIntegrationTest {
 
     List<Map<Integer, String>> rows = new ArrayList<>();
     FesodSheet.read(new ByteArrayInputStream(downloadedExcel), new AnalysisEventListener<Map<Integer, String>>() {
-      @Override public void invoke(Map<Integer, String> data, AnalysisContext context) { rows.add(data); }
-      @Override public void doAfterAllAnalysed(AnalysisContext context) {}
+      @Override
+      public void invoke(Map<Integer, String> data, AnalysisContext context) {
+        rows.add(data);
+      }
+
+      @Override
+      public void doAfterAllAnalysed(AnalysisContext context) {
+      }
     }).sheet().headRowNumber(0).doRead();
 
     assertThat(rows.get(0).get(1)).isEqualTo("0200010001");
@@ -273,11 +274,15 @@ class FileServiceIntegrationTest {
     try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       Sheet s = wb.createSheet("Sheet1");
       Row r0 = s.createRow(0);
-      r0.createCell(0).setCellValue("企业计划编号："); r0.createCell(1).setCellValue("0200010001");
-      r0.createCell(2).setCellValue("企业计划名称："); r0.createCell(3).setCellValue("企业计划A");
+      r0.createCell(0).setCellValue("企业计划编号：");
+      r0.createCell(1).setCellValue("0200010001");
+      r0.createCell(2).setCellValue("企业计划名称：");
+      r0.createCell(3).setCellValue("企业计划A");
       Row r1 = s.createRow(1);
-      r1.createCell(0).setCellValue("企业客户号："); r1.createCell(1).setCellValue("000234");
-      r1.createCell(2).setCellValue("企业客户名称："); r1.createCell(3).setCellValue("客户A");
+      r1.createCell(0).setCellValue("企业客户号：");
+      r1.createCell(1).setCellValue("000234");
+      r1.createCell(2).setCellValue("企业客户名称：");
+      r1.createCell(3).setCellValue("客户A");
       s.createRow(3).createCell(0).setCellValue("请在填写表单之前仔细阅读填表说明！");
 
       String[] codes = {"XH", "XM", "ZJLX", "ZJHM", "XB", "CSRQ", "SNDGZZE", "CJGZRQ", "CJBGSRQ", "SJ", "EMAIL"};
@@ -296,8 +301,10 @@ class FileServiceIntegrationTest {
 
       s.createRow(9).createCell(0).setCellValue("结束");
       Row f = s.createRow(10);
-      f.createCell(0).setCellValue("填表人:"); f.createCell(1).setCellValue("张三");
-      f.createCell(2).setCellValue("复核人："); f.createCell(3).setCellValue("李四");
+      f.createCell(0).setCellValue("填表人:");
+      f.createCell(1).setCellValue("张三");
+      f.createCell(2).setCellValue("复核人：");
+      f.createCell(3).setCellValue("李四");
       wb.write(out);
       return out.toByteArray();
     }
@@ -308,8 +315,10 @@ class FileServiceIntegrationTest {
       Sheet s = wb.createSheet("Sheet1");
       s.createRow(0).createCell(0).setCellValue("附加说明行");
       Row r2 = s.createRow(2);
-      r2.createCell(0).setCellValue("企业计划编号："); r2.createCell(1).setCellValue("0200099999");
-      r2.createCell(2).setCellValue("企业客户号："); r2.createCell(3).setCellValue("000999");
+      r2.createCell(0).setCellValue("企业计划编号：");
+      r2.createCell(1).setCellValue("0200099999");
+      r2.createCell(2).setCellValue("企业客户号：");
+      r2.createCell(3).setCellValue("000999");
 
       // 乱序且省略非必填列 SNDGZZE, CJGZRQ
       String[] codes = {"XH", "SJ", "XM", "ZJLX", "ZJHM", "XB", "CSRQ", "CJBGSRQ", "EMAIL"};
@@ -331,8 +340,10 @@ class FileServiceIntegrationTest {
     try (Workbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
       Sheet s = wb.createSheet("Sheet1");
       Row r0 = s.createRow(0);
-      r0.createCell(0).setCellValue("企业计划编号："); r0.createCell(1).setCellValue("0200010001");
-      r0.createCell(2).setCellValue("企业客户号："); r0.createCell(3).setCellValue("000234");
+      r0.createCell(0).setCellValue("企业计划编号：");
+      r0.createCell(1).setCellValue("0200010001");
+      r0.createCell(2).setCellValue("企业客户号：");
+      r0.createCell(3).setCellValue("000234");
       String[] codes = {"XH", "XM", "ZJLX", "ZJHM", "XB", "CSRQ", "CJGZRQ", "CJBGSRQ", "SJ", "EMAIL"};
       Row codeRow = s.createRow(2);
       for (int i = 0; i < codes.length; i++) codeRow.createCell(i).setCellValue(codes[i]);

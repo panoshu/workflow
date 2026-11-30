@@ -8,4 +8,5 @@ public record SplitFileInfo(
     String parsedDataFileId,
     int rowCount,
     int errorCount
-) {}
+) {
+}

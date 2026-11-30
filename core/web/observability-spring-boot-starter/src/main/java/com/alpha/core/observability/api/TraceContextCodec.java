@@ -18,25 +18,26 @@ public final class TraceContextCodec {
 
   private static final TextMapSetter<Map<String, String>> MAP_SETTER =
       (carrier, key, value) -> {
-    if (carrier != null) {
-      carrier.put(key, value);
-    }
-  };
+        if (carrier != null) {
+          carrier.put(key, value);
+        }
+      };
 
   private static final TextMapGetter<Map<String, String>> MAP_GETTER =
       new TextMapGetter<>() {
-    @Override
-    public Iterable<String> keys(@NonNull Map<String, String> carrier) {
-      return carrier.keySet();
-    }
+        @Override
+        public Iterable<String> keys(@NonNull Map<String, String> carrier) {
+          return carrier.keySet();
+        }
 
-    @Override
-    public String get(Map<String, String> carrier, @NonNull String key) {
-      return carrier != null ? carrier.get(key) : null;
-    }
-  };
+        @Override
+        public String get(Map<String, String> carrier, @NonNull String key) {
+          return carrier != null ? carrier.get(key) : null;
+        }
+      };
 
-  private TraceContextCodec() {}
+  private TraceContextCodec() {
+  }
 
   /**
    * 将当前 Context 编码为传播载体（包含 traceparent、tracestate、baggage 等已注册传播头）。

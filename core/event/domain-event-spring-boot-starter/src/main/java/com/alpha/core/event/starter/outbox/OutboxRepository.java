@@ -44,11 +44,11 @@ public class OutboxRepository {
     }
     String sql =
         """
-        INSERT INTO domain_event_outbox
-          (event_id, business_id, event_type, payload, occurred_at, trace_parent, status, retry_count, next_retry_at)
-        VALUES
-          (:eventId, :businessId, :eventType, :payload, :occurredAt, :traceParent, :status, 0, :nextRetryAt)
-        """;
+            INSERT INTO domain_event_outbox
+              (event_id, business_id, event_type, payload, occurred_at, trace_parent, status, retry_count, next_retry_at)
+            VALUES
+              (:eventId, :businessId, :eventType, :payload, :occurredAt, :traceParent, :status, 0, :nextRetryAt)
+            """;
 
     MapSqlParameterSource[] batchParams =
         records.stream()
@@ -84,25 +84,25 @@ public class OutboxRepository {
               jdbcClient
                   .sql(
                       """
-                      SELECT o.id, o.event_id, o.business_id, o.event_type, o.payload, o.occurred_at,
-                             o.trace_parent, o.status, o.retry_count, o.next_retry_at, o.last_error,
-                             o.locked_by, o.locked_until
-                      FROM domain_event_outbox o
-                      WHERE o.status = 'PENDING'
-                        AND o.next_retry_at <= :now
-                        AND (o.locked_until IS NULL OR o.locked_until <= :now)
-                        AND NOT EXISTS (
-                          SELECT 1
-                          FROM domain_event_outbox blocked
-                          WHERE blocked.business_id = o.business_id
-                            AND blocked.status = 'PENDING'
-                            AND (blocked.next_retry_at > :now OR blocked.locked_until > :now)
-                            AND blocked.id < o.id
-                        )
-                      ORDER BY o.id ASC
-                      LIMIT :limit
-                      FOR UPDATE SKIP LOCKED
-                      """)
+                          SELECT o.id, o.event_id, o.business_id, o.event_type, o.payload, o.occurred_at,
+                                 o.trace_parent, o.status, o.retry_count, o.next_retry_at, o.last_error,
+                                 o.locked_by, o.locked_until
+                          FROM domain_event_outbox o
+                          WHERE o.status = 'PENDING'
+                            AND o.next_retry_at <= :now
+                            AND (o.locked_until IS NULL OR o.locked_until <= :now)
+                            AND NOT EXISTS (
+                              SELECT 1
+                              FROM domain_event_outbox blocked
+                              WHERE blocked.business_id = o.business_id
+                                AND blocked.status = 'PENDING'
+                                AND (blocked.next_retry_at > :now OR blocked.locked_until > :now)
+                                AND blocked.id < o.id
+                            )
+                          ORDER BY o.id ASC
+                          LIMIT :limit
+                          FOR UPDATE SKIP LOCKED
+                          """)
                   .param("now", nowTs)
                   .param("limit", limit)
                   .query(
@@ -174,15 +174,15 @@ public class OutboxRepository {
         jdbcClient
             .sql(
                 """
-                UPDATE domain_event_outbox
-                SET status = 'SENT',
-                    locked_by = NULL,
-                    locked_until = NULL,
-                    updated_at = CURRENT_TIMESTAMP(6)
-                WHERE id = :id
-                  AND status = 'PENDING'
-                  AND (locked_by = :instanceId OR locked_by IS NULL)
-                """)
+                    UPDATE domain_event_outbox
+                    SET status = 'SENT',
+                        locked_by = NULL,
+                        locked_until = NULL,
+                        updated_at = CURRENT_TIMESTAMP(6)
+                    WHERE id = :id
+                      AND status = 'PENDING'
+                      AND (locked_by = :instanceId OR locked_by IS NULL)
+                    """)
             .param("id", id)
             .param("instanceId", instanceId)
             .update();
@@ -203,18 +203,18 @@ public class OutboxRepository {
     jdbcClient
         .sql(
             """
-            UPDATE domain_event_outbox
-            SET status = :status,
-                retry_count = :retryCount,
-                next_retry_at = :nextRetryAt,
-                last_error = :lastError,
-                locked_by = NULL,
-                locked_until = NULL,
-                updated_at = CURRENT_TIMESTAMP(6)
-            WHERE id = :id
-              AND status = 'PENDING'
-              AND (locked_by = :instanceId OR locked_by IS NULL)
-            """)
+                UPDATE domain_event_outbox
+                SET status = :status,
+                    retry_count = :retryCount,
+                    next_retry_at = :nextRetryAt,
+                    last_error = :lastError,
+                    locked_by = NULL,
+                    locked_until = NULL,
+                    updated_at = CURRENT_TIMESTAMP(6)
+                WHERE id = :id
+                  AND status = 'PENDING'
+                  AND (locked_by = :instanceId OR locked_by IS NULL)
+                """)
         .param("status", dead ? OutboxEventRecord.STATUS_DEAD : OutboxEventRecord.STATUS_PENDING)
         .param("retryCount", nextRetryCount)
         .param("nextRetryAt", Timestamp.from(nextRetryAt))
@@ -251,9 +251,9 @@ public class OutboxRepository {
       jdbcClient
           .sql(
               """
-              INSERT INTO domain_event_consumed (event_id, consumer_name, business_id)
-              VALUES (:eventId, :consumerName, :businessId)
-              """)
+                  INSERT INTO domain_event_consumed (event_id, consumer_name, business_id)
+                  VALUES (:eventId, :consumerName, :businessId)
+                  """)
           .param("eventId", eventId)
           .param("consumerName", consumerName)
           .param("businessId", businessId)
@@ -271,10 +271,10 @@ public class OutboxRepository {
     return jdbcClient
         .sql(
             """
-            DELETE FROM domain_event_outbox
-            WHERE status = 'SENT' AND updated_at < :threshold
-            LIMIT :limit
-            """)
+                DELETE FROM domain_event_outbox
+                WHERE status = 'SENT' AND updated_at < :threshold
+                LIMIT :limit
+                """)
         .param("threshold", Timestamp.from(threshold))
         .param("limit", batchLimit)
         .update();

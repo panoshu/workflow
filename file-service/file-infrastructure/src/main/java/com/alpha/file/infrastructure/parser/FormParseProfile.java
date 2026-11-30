@@ -13,14 +13,16 @@ public record FormParseProfile(
     List<ColumnRule> columns,
     List<CrossFieldRule> crossFieldRules
 ) {
-  public record KvAnchor(String label, String targetField, boolean required) {}
+  public record KvAnchor(String label, String targetField, boolean required) {
+  }
 
   public record TableSection(
       String codeRowAnchor,
       int headerRowOffset,
       int dataStartOffset,
       String endMarkerCol0
-  ) {}
+  ) {
+  }
 
   public record ColumnRule(
       String code,
@@ -31,12 +33,14 @@ public record FormParseProfile(
       Double min,
       Double max,
       String regex
-  ) {}
+  ) {
+  }
 
   public record CrossFieldRule(
       String name,
       String expression,
       String field,
       String message
-  ) {}
+  ) {
+  }
 }

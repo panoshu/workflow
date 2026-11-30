@@ -1,0 +1,25 @@
+profileKey: "ANNUITY_ENROLL:DEFAULT"
+bizType: "ANNUITY_ENROLL"
+steps:
+  - "CONFLICT_CHECK"
+  - "DATA_INPUT"
+  - "LOCAL_VALIDATE"
+  - "EXTERNAL_VALIDATE"
+  - "MATERIAL_COLLECT"
+  - "PREVIEW"
+  - "SUBMIT_EXTERNAL"
+  - "ARCHIVE_MATERIALS"
+receiptTemplateCode: "enterprise-annuity-enroll-template"
+approval:
+  enabled: true
+  nodes:
+    - nodeOrder: 1
+      planScope: "CURRENT_PLAN"
+      roleScope: "SAME_ROLE_PEER"
+      roleCodes: ["OPERATOR"]
+    - nodeOrder: 2
+      planScope: "ALL_PLANS_OF_PRODUCT"
+      roleScope: "HIGHER_ROLE"
+      roleCodes: ["SUPERVISOR"]
+uiSchema:
+  confirmPrompt: "请确认已知晓上述业务提示规则后再继续上传材料"

@@ -10,12 +10,14 @@ public interface FormParseHandler {
 
   ParseOutput parseToSplits(FileObject sourceFile, InputStream excelStream, Path workDir);
 
-  record SplitPart(String splitKey, Path ndjsonPath, int rowCount, int errorCount) {}
+  record SplitPart(String splitKey, Path ndjsonPath, int rowCount, int errorCount) {
+  }
 
   record ParseOutput(
       int totalRows,
       int errorCount,
       List<SplitPart> splits,
       Path errorReportExcelPath
-  ) {}
+  ) {
+  }
 }

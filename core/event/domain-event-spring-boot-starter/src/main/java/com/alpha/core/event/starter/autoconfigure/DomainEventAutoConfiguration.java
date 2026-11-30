@@ -91,44 +91,6 @@ public class DomainEventAutoConfiguration {
     return executor;
   }
 
-  @Configuration(proxyBeanMethods = false)
-  @ConditionalOnClass(RocketMQTemplate.class)
-  @ConditionalOnBean(RocketMQTemplate.class)
-  @ConditionalOnProperty(
-      prefix = "alpha.domain-event.rocketmq",
-      name = "enabled",
-      havingValue = "true",
-      matchIfMissing = true)
-  static class RocketMqEventTransportConfiguration {
-
-    @Bean
-    @ConditionalOnMissingBean(EventTransport.class)
-    public EventTransport rocketMqOrderedEventTransport(
-        List<DomainEventHandler<?>> handlers,
-        OutboxRepository outboxRepository,
-        PlatformTransactionManager transactionManager,
-        RocketMQTemplate rocketMQTemplate,
-        DomainEventProperties properties) {
-      var inProcess =
-          new InProcessOrderedEventTransport(
-              handlers, outboxRepository, new TransactionTemplate(transactionManager));
-      var mqProps = properties.rocketmq();
-      return new RocketMqOrderedEventTransport(
-          inProcess, rocketMQTemplate, mqProps.topicMappings(), mqProps.sendTimeoutMs());
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public RocketMqEventConsumerSupport rocketMqEventConsumerSupport(
-        BusinessIdContext businessIdContext,
-        OutboxRepository outboxRepository,
-        PlatformTransactionManager transactionManager) {
-      return new RocketMqEventConsumerSupport(
-          businessIdContext, outboxRepository, new TransactionTemplate(transactionManager));
-    }
-  }
-
-
   @Bean
   @ConditionalOnMissingBean
   public EventTransport inProcessOrderedEventTransport(
@@ -178,5 +140,42 @@ public class DomainEventAutoConfiguration {
         businessIdContext,
         relayScheduler,
         domainEventTypeResolver);
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  @ConditionalOnClass(RocketMQTemplate.class)
+  @ConditionalOnBean(RocketMQTemplate.class)
+  @ConditionalOnProperty(
+      prefix = "alpha.domain-event.rocketmq",
+      name = "enabled",
+      havingValue = "true",
+      matchIfMissing = true)
+  static class RocketMqEventTransportConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean(EventTransport.class)
+    public EventTransport rocketMqOrderedEventTransport(
+        List<DomainEventHandler<?>> handlers,
+        OutboxRepository outboxRepository,
+        PlatformTransactionManager transactionManager,
+        RocketMQTemplate rocketMQTemplate,
+        DomainEventProperties properties) {
+      var inProcess =
+          new InProcessOrderedEventTransport(
+              handlers, outboxRepository, new TransactionTemplate(transactionManager));
+      var mqProps = properties.rocketmq();
+      return new RocketMqOrderedEventTransport(
+          inProcess, rocketMQTemplate, mqProps.topicMappings(), mqProps.sendTimeoutMs());
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public RocketMqEventConsumerSupport rocketMqEventConsumerSupport(
+        BusinessIdContext businessIdContext,
+        OutboxRepository outboxRepository,
+        PlatformTransactionManager transactionManager) {
+      return new RocketMqEventConsumerSupport(
+          businessIdContext, outboxRepository, new TransactionTemplate(transactionManager));
+    }
   }
 }

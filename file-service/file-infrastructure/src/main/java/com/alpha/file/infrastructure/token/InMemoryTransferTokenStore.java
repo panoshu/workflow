@@ -1,7 +1,6 @@
 package com.alpha.file.infrastructure.token;
 
 import com.alpha.core.exception.BusinessException;
-import com.alpha.core.exception.SystemException;
 import com.alpha.file.domain.exception.FileError;
 import com.alpha.file.domain.model.TransferToken;
 import com.alpha.file.domain.port.TransferTokenStore;
@@ -16,8 +15,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 @ConditionalOnProperty(name = "file.token.store", havingValue = "memory")
 public class InMemoryTransferTokenStore implements TransferTokenStore {
-
-  private record Entry(TransferToken token, AtomicInteger remaining) {}
 
   private final Map<String, Entry> store = new ConcurrentHashMap<>();
 
@@ -50,5 +47,8 @@ public class InMemoryTransferTokenStore implements TransferTokenStore {
       store.remove(tokenStr);
     }
     return entry.token();
+  }
+
+  private record Entry(TransferToken token, AtomicInteger remaining) {
   }
 }

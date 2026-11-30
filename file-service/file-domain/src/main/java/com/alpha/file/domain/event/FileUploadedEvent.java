@@ -15,4 +15,5 @@ public record FileUploadedEvent(
     String fileUsage,
     String originalFilename,
     long size
-) implements DomainEvent {}
+) implements DomainEvent {
+}

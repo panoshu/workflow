@@ -21,11 +21,7 @@ import java.net.InetAddress;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -79,6 +75,15 @@ public class OutboxRelayScheduler {
     this.lockLease = lockLease;
     this.retentionDays = retentionDays;
     this.instanceId = resolveInstanceId();
+  }
+
+  private static String resolveInstanceId() {
+    try {
+      String host = InetAddress.getLocalHost().getHostName();
+      return host + "-" + UUID.randomUUID().toString().substring(0, 8);
+    } catch (Exception e) {
+      return "node-" + UUID.randomUUID().toString().substring(0, 8);
+    }
   }
 
   /**
@@ -257,14 +262,5 @@ public class OutboxRelayScheduler {
   private DomainEvent deserialize(OutboxEventRecord record) throws Exception {
     Class<? extends DomainEvent> clazz = typeResolver.resolveEventClass(record.eventType());
     return objectMapper.readValue(record.payload(), clazz);
-  }
-
-  private static String resolveInstanceId() {
-    try {
-      String host = InetAddress.getLocalHost().getHostName();
-      return host + "-" + UUID.randomUUID().toString().substring(0, 8);
-    } catch (Exception e) {
-      return "node-" + UUID.randomUUID().toString().substring(0, 8);
-    }
   }
 }

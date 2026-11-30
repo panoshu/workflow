@@ -251,12 +251,11 @@ class OutboxOrderingAndIdempotencyIntegrationTest {
   }
 
   static class RecordingOrderEventHandler implements DomainEventHandler<OrderStepEvent> {
-    private volatile String targetFailOrderId;
-    private volatile int targetFailStep;
     private final AtomicBoolean shouldFailOnce = new AtomicBoolean(false);
-
     private final BusinessIdContext businessIdContext;
     private final List<String> records = new CopyOnWriteArrayList<>();
+    private volatile String targetFailOrderId;
+    private volatile int targetFailStep;
 
     RecordingOrderEventHandler(BusinessIdContext businessIdContext) {
       this.businessIdContext = businessIdContext;

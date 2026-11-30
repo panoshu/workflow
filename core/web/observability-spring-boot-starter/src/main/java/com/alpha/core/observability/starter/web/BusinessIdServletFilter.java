@@ -40,6 +40,25 @@ public class BusinessIdServletFilter extends OncePerRequestFilter {
   private final boolean writeResponseHeader;
   private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
+  public static void closeExistingScope(HttpServletRequest request) {
+    Object oldAttr = request.getAttribute(SCOPE_ATTRIBUTE);
+    if (oldAttr instanceof BusinessIdContext.Scope oldScope) {
+      request.removeAttribute(SCOPE_ATTRIBUTE);
+      oldScope.close();
+    }
+  }
+
+  public static void attachRequestScope(
+      HttpServletRequest request, BusinessIdContext.Scope newScope) {
+    request.setAttribute(SCOPE_ATTRIBUTE, newScope);
+  }
+
+  public static void attachRequestScope(
+      HttpServletRequest request, String businessId, BusinessIdContext.Scope newScope) {
+    request.setAttribute(ACTIVE_ID_ATTRIBUTE, businessId);
+    request.setAttribute(SCOPE_ATTRIBUTE, newScope);
+  }
+
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String path = resolveApplicationPath(request);
@@ -91,25 +110,6 @@ public class BusinessIdServletFilter extends OncePerRequestFilter {
     } finally {
       closeExistingScope(request);
     }
-  }
-
-  public static void closeExistingScope(HttpServletRequest request) {
-    Object oldAttr = request.getAttribute(SCOPE_ATTRIBUTE);
-    if (oldAttr instanceof BusinessIdContext.Scope oldScope) {
-      request.removeAttribute(SCOPE_ATTRIBUTE);
-      oldScope.close();
-    }
-  }
-
-  public static void attachRequestScope(
-      HttpServletRequest request, BusinessIdContext.Scope newScope) {
-    request.setAttribute(SCOPE_ATTRIBUTE, newScope);
-  }
-
-  public static void attachRequestScope(
-      HttpServletRequest request, String businessId, BusinessIdContext.Scope newScope) {
-    request.setAttribute(ACTIVE_ID_ATTRIBUTE, businessId);
-    request.setAttribute(SCOPE_ATTRIBUTE, newScope);
   }
 
   private String resolveApplicationPath(HttpServletRequest request) {

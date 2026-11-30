@@ -39,13 +39,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("demo-app 串联 file-service 交易与领域事件消费测试")
 class FileWorkflowDemoTest {
 
-  @Autowired MockMvc mockMvc;
-  @Autowired DomainEventPublisher domainEventPublisher;
-  @Autowired FileWorkflowEventHandler fileEventHandler;
-  @Autowired JdbcClient jdbcClient;
-  @Autowired TransactionTemplate transactionTemplate;
+  @Autowired
+  MockMvc mockMvc;
+  @Autowired
+  DomainEventPublisher domainEventPublisher;
+  @Autowired
+  FileWorkflowEventHandler fileEventHandler;
+  @Autowired
+  JdbcClient jdbcClient;
+  @Autowired
+  TransactionTemplate transactionTemplate;
 
-  @MockitoBean FileServiceClient fileServiceClient;
+  @MockitoBean
+  FileServiceClient fileServiceClient;
 
   @BeforeEach
   void setUp() {
@@ -82,13 +88,13 @@ class FileWorkflowDemoTest {
         domainEventPublisher.publishAll(List.of(
             new FileUploadedIntegrationEvent("f-1", Instant.now(), "ANNUITY_ENROLL", Map.of(), "FORM", "sample.xlsx", 4096L),
             new FileParsedIntegrationEvent(
-            "f-1", Instant.now(), "ANNUITY_ENROLL", Map.of("planCode", "0200010001"),
-            "ndjson-1",
-            List.of(
-                new FileParsedIntegrationEvent.SplitArtifact("PROD-A", "ndjson-a", 2, 0),
-                new FileParsedIntegrationEvent.SplitArtifact("PROD-B", "ndjson-b", 1, 0)
-            ),
-            null, false, 3, 0)
+                "f-1", Instant.now(), "ANNUITY_ENROLL", Map.of("planCode", "0200010001"),
+                "ndjson-1",
+                List.of(
+                    new FileParsedIntegrationEvent.SplitArtifact("PROD-A", "ndjson-a", 2, 0),
+                    new FileParsedIntegrationEvent.SplitArtifact("PROD-B", "ndjson-b", 1, 0)
+                ),
+                null, false, 3, 0)
         ))
     );
 

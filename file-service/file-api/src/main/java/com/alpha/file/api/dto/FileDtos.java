@@ -6,7 +6,8 @@ import java.util.Map;
 
 public final class FileDtos {
 
-  private FileDtos() {}
+  private FileDtos() {
+  }
 
   public record IssueUploadTokenRequest(
       String bizType,
@@ -16,13 +17,17 @@ public final class FileDtos {
       long maxSizeBytes,
       List<String> allowedExtensions,
       int maxCount
-  ) {}
+  ) {
+  }
 
-  public record UploadTokenResponse(String token, String uploadUrl, Instant expiresAt) {}
+  public record UploadTokenResponse(String token, String uploadUrl, Instant expiresAt) {
+  }
 
-  public record IssueDownloadTokenRequest(String fileId, String userId) {}
+  public record IssueDownloadTokenRequest(String fileId, String userId) {
+  }
 
-  public record DownloadTokenResponse(String token, String downloadUrl, Instant expiresAt) {}
+  public record DownloadTokenResponse(String token, String downloadUrl, Instant expiresAt) {
+  }
 
   public record FileMetadataResponse(
       String fileId,
@@ -34,7 +39,8 @@ public final class FileDtos {
       String bizType,
       Map<String, String> bizContext,
       Instant createdAt
-  ) {}
+  ) {
+  }
 
   public record FileGenerateRequest(
       String bizType,
@@ -45,7 +51,9 @@ public final class FileDtos {
       String createdBy,
       Map<String, Object> headerData,
       List<Map<String, Object>> detailRows
-  ) {}
+  ) {
+  }
 
-  public record FileGenerateResponse(String fileId, String filename, long size) {}
+  public record FileGenerateResponse(String fileId, String filename, long size) {
+  }
 }

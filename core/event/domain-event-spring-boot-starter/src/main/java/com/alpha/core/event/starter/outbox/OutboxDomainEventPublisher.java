@@ -52,14 +52,19 @@ public class OutboxDomainEventPublisher implements DomainEventPublisher {
           "DomainEventPublisher.publishAll 必须在数据库事务（@Transactional）内调用，以保障事件不丢失");
     }
 
-    String currentBizId =
-        businessIdContext.current().orElse(OutboxEventRecord.DEFAULT_BUSINESS_ID);
+    String contextBizId = businessIdContext.current().orElse(null);
     String traceParent = TraceContextCodec.injectTraceParent();
     Instant now = Instant.now();
 
     List<OutboxEventRecord> records = new ArrayList<>(events.size());
     for (DomainEvent event : events) {
       Objects.requireNonNull(event, "domainEvent 不能为 null");
+      String resolvedBizId =
+          (contextBizId != null && !contextBizId.isBlank())
+              ? contextBizId
+              : (event.aggregateId() != null && !event.aggregateId().isBlank()
+              ? event.aggregateId()
+              : OutboxEventRecord.DEFAULT_BUSINESS_ID);
       String eventId = UUID.randomUUID().toString().replace("-", "");
       String eventType = typeResolver.resolveTypeName(event);
       String payload = serialize(event);
@@ -68,7 +73,7 @@ public class OutboxDomainEventPublisher implements DomainEventPublisher {
           new OutboxEventRecord(
               null,
               eventId,
-              currentBizId,
+              resolvedBizId,
               eventType,
               payload,
               event.occurredAt() != null ? event.occurredAt() : now,

@@ -13,7 +13,8 @@ import java.util.Set;
 
 final class IdDefinitionScanner {
 
-  private IdDefinitionScanner() {}
+  private IdDefinitionScanner() {
+  }
 
   static List<Class<?>> scan(List<String> basePackages, boolean failOnEmpty, ClassLoader classLoader) {
     if (basePackages == null || basePackages.isEmpty()) {

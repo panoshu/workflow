@@ -1,0 +1,48 @@
+jetcache:
+  statIntervalMinutes: 0 # 开发期关闭统计输出，生产环境建议设为 15
+  areaInCacheName: false # JetCache 2.7+ 默认 false，避免 key 前缀重复拼接 default:
+  local:
+    default:
+      type: caffeine
+      keyConvertor: jackson
+  remote:
+    default:
+      type: redis.lettuce
+      keyConvertor: jackson
+      broadcastChannel: annuity-cache-sync # 开启 sync-local: true 时用于多实例失效广播
+      valueEncoder: kryo5
+      valueDecoder: kryo5
+      uri: redis://127.0.0.1:6379
+
+alpha:
+  cache:
+    enabled: true
+    default-area: default
+    # 自动注册到 JetCache 2.8 DecodeFilter 安全白名单（以 '.' 结尾表示允许该包及所有子包下的 DTO）
+    allow-packages:
+      - com.alpha.
+    definitions:
+      # 1. 用户权限信息：纯本地缓存（LOCAL），过期 30 分钟（1800 秒）
+      user-permissions:
+        area: default
+        mode: LOCAL
+        expire-seconds: 1800
+        local-limit: 2000
+        cache-null-value: false
+
+      # 2. 业务1临时查询：本地 + 远程两级缓存（BOTH），远程 5 分钟（300 秒），本地 L1 设为 60 秒降低脏读窗口
+      biz1-temp-query:
+        area: default
+        mode: BOTH
+        expire-seconds: 300
+        local-expire-seconds: 60
+        local-limit: 1000
+        sync-local: true
+        cache-null-value: true
+
+      # 3. 业务2校验数据：纯远程缓存（REMOTE），过期 10 分钟（600 秒）
+      biz2-validation-data:
+        area: default
+        mode: REMOTE
+        expire-seconds: 600
+        cache-null-value: true

@@ -4,9 +4,8 @@ import com.alpha.core.domain.entity.AggregateRoot;
 import com.alpha.file.domain.event.FileParsedEvent;
 import com.alpha.file.domain.event.FileUploadedEvent;
 
-import java.util.List;
-
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -112,14 +111,43 @@ public class FileObject extends AggregateRoot<FileId> {
         errorReportFileId, errorCount > 0, totalRows, errorCount));
   }
 
-  public String storageKey() { return storageKey; }
-  public String originalFilename() { return originalFilename; }
-  public String contentType() { return contentType; }
-  public long size() { return size; }
-  public String sha256() { return sha256; }
-  public FileUsage usage() { return usage; }
-  public String bizType() { return bizType; }
-  public Map<String, String> bizContext() { return bizContext; }
-  public String uploadedBy() { return uploadedBy; }
-  public Instant createdAt() { return createdAt; }
+  public String storageKey() {
+    return storageKey;
+  }
+
+  public String originalFilename() {
+    return originalFilename;
+  }
+
+  public String contentType() {
+    return contentType;
+  }
+
+  public long size() {
+    return size;
+  }
+
+  public String sha256() {
+    return sha256;
+  }
+
+  public FileUsage usage() {
+    return usage;
+  }
+
+  public String bizType() {
+    return bizType;
+  }
+
+  public Map<String, String> bizContext() {
+    return bizContext;
+  }
+
+  public String uploadedBy() {
+    return uploadedBy;
+  }
+
+  public Instant createdAt() {
+    return createdAt;
+  }
 }

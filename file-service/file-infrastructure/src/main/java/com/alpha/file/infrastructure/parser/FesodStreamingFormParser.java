@@ -10,14 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.fesod.sheet.FesodSheet;
 import org.apache.fesod.sheet.context.AnalysisContext;
 import org.apache.fesod.sheet.event.AnalysisEventListener;
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellStyle;
-import org.apache.poi.ss.usermodel.Font;
-import org.apache.poi.ss.usermodel.IndexedColors;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.ss.usermodel.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.expression.ExpressionParser;
@@ -32,11 +25,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -109,7 +98,10 @@ public class FesodStreamingFormParser implements FormParseHandler {
       return new ParseOutput(listener.totalRows, listener.errorCount, parts, errorReportPath);
     } catch (IOException ex) {
       for (SplitAccumulator acc : splits.values()) {
-        try { acc.writer.close(); } catch (IOException ignored) {}
+        try {
+          acc.writer.close();
+        } catch (IOException ignored) {
+        }
       }
       throw new SystemException(FileError.FORM_PARSE_FAILED, ex);
     }
@@ -176,14 +168,14 @@ public class FesodStreamingFormParser implements FormParseHandler {
     private final Path workDir;
 
     private final Map<Integer, String> colIndexToCode = new HashMap<>();
+    private final Map<String, String> codeToDisplayHeader = new HashMap<>();
     private final Map<String, FormParseProfile.ColumnRule> ruleByCode = new HashMap<>();
-
-    private int codeRowIndex = -1;
     int displayHeaderRowIndex = -1;
     int maxColCount = 0;
-    private boolean tableEnded = false;
     int totalRows = 0;
     int errorCount = 0;
+    private int codeRowIndex = -1;
+    private boolean tableEnded = false;
 
     StreamingListener(
         FormParseProfile profile,
@@ -227,6 +219,17 @@ public class FesodStreamingFormParser implements FormParseHandler {
 
       if (tableEnded) {
         extractAnchors(rowMap, profile.footerAnchors(), footerKv);
+        return;
+      }
+
+      if (rowIndex == displayHeaderRowIndex) {
+        rowMap.forEach((idx, val) -> {
+          String code = colIndexToCode.get(idx);
+          String header = trimToNull(val);
+          if (code != null && header != null) {
+            codeToDisplayHeader.put(code, header.replace("*", "").trim());
+          }
+        });
         return;
       }
 
@@ -276,9 +279,10 @@ public class FesodStreamingFormParser implements FormParseHandler {
       if (!violations.isEmpty()) {
         errorCount++;
         acc.errorCount++;
+        int humanRow = rowIndex + 1;
         String msg = violations.stream()
-            .map(v -> "[" + v.code() + "] " + v.field() + " " + v.message())
-            .collect(Collectors.joining("; "));
+            .map(v -> formatFriendlyViolation(humanRow, v))
+            .collect(Collectors.joining("；"));
         rowErrors.put(rowIndex, msg);
       }
 
@@ -298,7 +302,8 @@ public class FesodStreamingFormParser implements FormParseHandler {
     }
 
     @Override
-    public void doAfterAllAnalysed(AnalysisContext context) {}
+    public void doAfterAllAnalysed(AnalysisContext context) {
+    }
 
     private String resolveSplitKey(Map<String, Object> rowData) {
       if (profile.splitBy() == null || profile.splitBy().isEmpty()) {
@@ -372,6 +377,18 @@ public class FesodStreamingFormParser implements FormParseHandler {
           out.add(new FieldViolation("row[" + humanRow + "]." + rule.field(), rule.name(), rule.message()));
         }
       }
+    }
+
+    private String formatFriendlyViolation(int humanRow, FieldViolation v) {
+      String fieldPath = v.field();
+      int dotIdx = fieldPath.lastIndexOf('.');
+      String targetField = dotIdx >= 0 ? fieldPath.substring(dotIdx + 1) : fieldPath;
+      String label = profile.columns().stream()
+          .filter(c -> targetField.equals(c.targetField()))
+          .map(c -> codeToDisplayHeader.getOrDefault(c.code(), targetField))
+          .findFirst()
+          .orElse(targetField);
+      return "第" + humanRow + "行【" + label + "】" + v.message();
     }
 
     private String trimToNull(String s) {

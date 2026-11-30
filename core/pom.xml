@@ -29,6 +29,8 @@
     <module>web/observability-spring-boot-starter</module>
     <module>event/domain-event-api</module>
     <module>event/domain-event-spring-boot-starter</module>
+    <module>cache/cache-api</module>
+    <module>cache/cache-spring-boot-starter</module>
   </modules>
 
   <dependencyManagement>
@@ -38,7 +40,6 @@
         <artifactId>identifier-core</artifactId>
         <version>${project.version}</version>
       </dependency>
-
     </dependencies>
   </dependencyManagement>
 

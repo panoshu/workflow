@@ -32,27 +32,9 @@ public class RocketMqEventConsumerSupport {
 
   private static final Logger log = LoggerFactory.getLogger(RocketMqEventConsumerSupport.class);
   private static final String INSTRUMENTATION_NAME = "com.alpha.core.event.consumer";
-
-  private enum RocketMqMessageGetter implements TextMapGetter<MessageExt> {
-    INSTANCE;
-
-    @Override
-    public Iterable<String> keys(@NonNull MessageExt carrier) {
-      return carrier.getProperties() != null
-          ? carrier.getProperties().keySet()
-          : List.of();
-    }
-
-    @Override
-    public String get(MessageExt carrier, @NonNull String key) {
-      return carrier != null ? carrier.getUserProperty(key) : null;
-    }
-  }
-
   private final BusinessIdContext businessIdContext;
   private final OutboxRepository outboxRepository;
   private final TransactionTemplate transactionTemplate;
-
   public RocketMqEventConsumerSupport(
       BusinessIdContext businessIdContext,
       OutboxRepository outboxRepository,
@@ -128,5 +110,21 @@ public class RocketMqEventConsumerSupport {
     return GlobalOpenTelemetry.getPropagators()
         .getTextMapPropagator()
         .extract(Context.root(), messageExt, RocketMqMessageGetter.INSTANCE);
+  }
+
+  private enum RocketMqMessageGetter implements TextMapGetter<MessageExt> {
+    INSTANCE;
+
+    @Override
+    public Iterable<String> keys(@NonNull MessageExt carrier) {
+      return carrier.getProperties() != null
+          ? carrier.getProperties().keySet()
+          : List.of();
+    }
+
+    @Override
+    public String get(MessageExt carrier, @NonNull String key) {
+      return carrier != null ? carrier.getUserProperty(key) : null;
+    }
   }
 }

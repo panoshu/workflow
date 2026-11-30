@@ -97,10 +97,13 @@ public class PortfolioDemoController {
     throw new IllegalStateException("模拟组合查询异常，验证 GlobalExceptionHandler 与 BusinessId 联动");
   }
 
-  public record CreateBatchRequest(@NotBlank(message = "组合代码不能为空") String portfolioCode) {}
+  public record CreateBatchRequest(@NotBlank(message = "组合代码不能为空") String portfolioCode) {
+  }
 
-  public record CreateApplyRequest(@NotBlank(message = "组合代码不能为空") String portfolioCode) {}
+  public record CreateApplyRequest(@NotBlank(message = "组合代码不能为空") String portfolioCode) {
+  }
 
   public record BatchProcessRequest(
-      @NotEmpty(message = "组合代码列表不能为空") List<@NotBlank String> portfolioCodes) {}
+      @NotEmpty(message = "组合代码列表不能为空") List<@NotBlank String> portfolioCodes) {
+  }
 }

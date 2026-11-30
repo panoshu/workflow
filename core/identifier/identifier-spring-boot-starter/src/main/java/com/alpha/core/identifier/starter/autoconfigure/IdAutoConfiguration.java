@@ -22,6 +22,13 @@ public class IdAutoConfiguration implements BeanClassLoaderAware {
 
   private ClassLoader beanClassLoader;
 
+  private static List<String> resolveAutoConfigurationPackages(BeanFactory beanFactory) {
+    if (AutoConfigurationPackages.has(beanFactory)) {
+      return AutoConfigurationPackages.get(beanFactory);
+    }
+    return List.of();
+  }
+
   @Override
   public void setBeanClassLoader(@NonNull ClassLoader classLoader) {
     this.beanClassLoader = classLoader;
@@ -59,12 +66,5 @@ public class IdAutoConfiguration implements BeanClassLoaderAware {
   @ConditionalOnMissingBean(IdGenerator.class)
   public IdGenerator idGenerator(IdDefinitionRegistry registry, List<IdStrategy> idStrategies) {
     return new DispatchingIdGenerator(registry, idStrategies);
-  }
-
-  private static List<String> resolveAutoConfigurationPackages(BeanFactory beanFactory) {
-    if (AutoConfigurationPackages.has(beanFactory)) {
-      return AutoConfigurationPackages.get(beanFactory);
-    }
-    return List.of();
   }
 }

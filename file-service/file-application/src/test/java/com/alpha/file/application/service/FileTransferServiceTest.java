@@ -33,13 +33,20 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class FileTransferServiceTest {
 
-  @Mock IdGenerator idGenerator;
-  @Mock TransferTokenStore tokenStore;
-  @Mock ObjectStoragePort storagePort;
-  @Mock FileObjectRepository fileRepository;
-  @Mock DomainEventPublisher eventPublisher;
-  @Mock BusinessIdContext businessIdContext;
-  @Mock FormParseService formParseService;
+  @Mock
+  IdGenerator idGenerator;
+  @Mock
+  TransferTokenStore tokenStore;
+  @Mock
+  ObjectStoragePort storagePort;
+  @Mock
+  FileObjectRepository fileRepository;
+  @Mock
+  DomainEventPublisher eventPublisher;
+  @Mock
+  BusinessIdContext businessIdContext;
+  @Mock
+  FormParseService formParseService;
 
   @Test
   void shouldRejectOversizedOrDisallowedExtension() {

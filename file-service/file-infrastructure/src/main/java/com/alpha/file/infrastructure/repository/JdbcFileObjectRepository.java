@@ -89,7 +89,8 @@ public class JdbcFileObjectRepository implements FileObjectRepository {
       return Map.of();
     }
     try {
-      return objectMapper.readValue(json, new TypeReference<>() {});
+      return objectMapper.readValue(json, new TypeReference<>() {
+      });
     } catch (Exception ex) {
       throw new SystemException(FileError.SERIALIZATION_FAILED, ex);
     }

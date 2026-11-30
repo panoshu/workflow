@@ -14,4 +14,4 @@ spring:
 alpha:
   domain-event:
     rocketmq:
-      enabled: false
+      enabled: true

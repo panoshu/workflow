@@ -26,6 +26,13 @@ public enum FileError implements ErrorDefinition {
     this.message = message;
   }
 
-  @Override public String code() { return code; }
-  @Override public String message() { return message; }
+  @Override
+  public String code() {
+    return code;
+  }
+
+  @Override
+  public String message() {
+    return message;
+  }
 }
