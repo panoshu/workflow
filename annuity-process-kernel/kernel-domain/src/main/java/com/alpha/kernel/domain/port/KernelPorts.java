@@ -30,7 +30,7 @@ public final class KernelPorts {
   public interface ApprovalInstanceRepository {
     void save(ApprovalInstance instance);
 
-    Optional<ApprovalInstance> findByApplyId(String applyId);
+    Optional<ApprovalInstance> findPendingByApplyId(String applyId);
   }
 
   public interface ExternalBusinessPort {

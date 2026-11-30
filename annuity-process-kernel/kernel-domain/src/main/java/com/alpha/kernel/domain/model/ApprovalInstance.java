@@ -4,14 +4,10 @@ import com.alpha.core.domain.entity.AggregateRoot;
 import com.alpha.core.exception.DomainException;
 import com.alpha.kernel.domain.event.KernelEvents;
 import com.alpha.kernel.domain.exception.KernelError;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 轻量化审批流程实例聚合根。
- */
 public class ApprovalInstance extends AggregateRoot<KernelIds.ApprovalId> {
 
   private final String applyId;
@@ -23,9 +19,14 @@ public class ApprovalInstance extends AggregateRoot<KernelIds.ApprovalId> {
   private KernelEnums.ApprovalStatus status;
 
   private ApprovalInstance(
-      KernelIds.ApprovalId id, String applyId, String submitterId,
-      List<NodeSnapshot> nodes, int currentNodeIndex,
-      KernelEnums.ApprovalStatus status, List<ApprovalAction> actions, Instant createdAt) {
+      KernelIds.ApprovalId id,
+      String applyId,
+      String submitterId,
+      List<NodeSnapshot> nodes,
+      int currentNodeIndex,
+      KernelEnums.ApprovalStatus status,
+      List<ApprovalAction> actions,
+      Instant createdAt) {
     super(id);
     this.applyId = applyId;
     this.submitterId = submitterId;
@@ -42,20 +43,33 @@ public class ApprovalInstance extends AggregateRoot<KernelIds.ApprovalId> {
       throw new DomainException(KernelError.NO_ELIGIBLE_APPROVER);
     }
     Instant now = Instant.now();
-    ApprovalInstance inst = new ApprovalInstance(
-        id, applyId, submitterId, nodes, 0, KernelEnums.ApprovalStatus.PENDING, List.of(), now);
-    NodeSnapshot first = nodes.get(0);
-    inst.registerEvent(new KernelEvents.ApprovalStartedEvent(
-        id.value(), now, applyId, first.nodeOrder(),
-        first.planScope().name(), first.roleCodes(), first.eligibleApprovers()));
+    ApprovalInstance inst =
+        new ApprovalInstance(
+            id, applyId, submitterId, nodes, 0, KernelEnums.ApprovalStatus.PENDING, List.of(), now);
+    NodeSnapshot first = nodes.getFirst();
+    inst.registerEvent(
+        new KernelEvents.ApprovalStartedEvent(
+            id.value(),
+            now,
+            applyId,
+            first.nodeOrder(),
+            first.planScope().name(),
+            first.roleCodes(),
+            first.eligibleApprovers()));
     return inst;
   }
 
   public static ApprovalInstance reconstitute(
-      KernelIds.ApprovalId id, String applyId, String submitterId,
-      List<NodeSnapshot> nodes, int currentNodeIndex,
-      KernelEnums.ApprovalStatus status, List<ApprovalAction> actions, Instant createdAt) {
-    return new ApprovalInstance(id, applyId, submitterId, nodes, currentNodeIndex, status, actions, createdAt);
+      KernelIds.ApprovalId id,
+      String applyId,
+      String submitterId,
+      List<NodeSnapshot> nodes,
+      int currentNodeIndex,
+      KernelEnums.ApprovalStatus status,
+      List<ApprovalAction> actions,
+      Instant createdAt) {
+    return new ApprovalInstance(
+        id, applyId, submitterId, nodes, currentNodeIndex, status, actions, createdAt);
   }
 
   public boolean approve(String approverId, String comment) {
@@ -67,8 +81,9 @@ public class ApprovalInstance extends AggregateRoot<KernelIds.ApprovalId> {
     } else {
       this.currentNodeIndex++;
     }
-    registerEvent(new KernelEvents.ApprovalNodePassedEvent(
-        id().value(), Instant.now(), applyId, node.nodeOrder(), approverId, comment, completed));
+    registerEvent(
+        new KernelEvents.ApprovalNodePassedEvent(
+            id().value(), Instant.now(), applyId, node.nodeOrder(), approverId, comment, completed));
     return completed;
   }
 
@@ -76,8 +91,22 @@ public class ApprovalInstance extends AggregateRoot<KernelIds.ApprovalId> {
     NodeSnapshot node = requirePendingCurrentNode(approverId);
     actions.add(new ApprovalAction(node.nodeOrder(), approverId, "REJECT", reason, Instant.now()));
     this.status = KernelEnums.ApprovalStatus.REJECTED;
-    registerEvent(new KernelEvents.ApprovalRejectedEvent(
-        id().value(), Instant.now(), applyId, node.nodeOrder(), approverId, reason));
+    registerEvent(
+        new KernelEvents.ApprovalRejectedEvent(
+            id().value(), Instant.now(), applyId, node.nodeOrder(), approverId, reason));
+  }
+
+  /**
+   * 申请人退回上一步修改时作废当前审批流程（与审批人业务驳回严格区分）。
+   */
+  public void cancel(String actorId, String reason) {
+    if (status != KernelEnums.ApprovalStatus.PENDING) {
+      throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
+    }
+    actions.add(new ApprovalAction(-1, actorId, "CANCEL", reason, Instant.now()));
+    this.status = KernelEnums.ApprovalStatus.CANCELLED;
+    registerEvent(
+        new KernelEvents.ApprovalCancelledEvent(id().value(), Instant.now(), applyId, actorId, reason));
   }
 
   private NodeSnapshot requirePendingCurrentNode(String approverId) {
@@ -91,48 +120,20 @@ public class ApprovalInstance extends AggregateRoot<KernelIds.ApprovalId> {
     return node;
   }
 
-  public String applyId() {
-    return applyId;
-  }
-
-  public String submitterId() {
-    return submitterId;
-  }
-
-  public List<NodeSnapshot> nodes() {
-    return nodes;
-  }
-
-  public int currentNodeIndex() {
-    return currentNodeIndex;
-  }
-
-  public KernelEnums.ApprovalStatus status() {
-    return status;
-  }
-
-  public List<ApprovalAction> actions() {
-    return List.copyOf(actions);
-  }
-
-  public Instant createdAt() {
-    return createdAt;
-  }
+  public String applyId() { return applyId; }
+  public String submitterId() { return submitterId; }
+  public List<NodeSnapshot> nodes() { return nodes; }
+  public int currentNodeIndex() { return currentNodeIndex; }
+  public KernelEnums.ApprovalStatus status() { return status; }
+  public List<ApprovalAction> actions() { return List.copyOf(actions); }
+  public Instant createdAt() { return createdAt; }
 
   public record NodeSnapshot(
       int nodeOrder,
       KernelEnums.PlanScopeType planScope,
       List<String> roleCodes,
-      List<String> eligibleApprovers
-  ) {
-  }
+      List<String> eligibleApprovers) {}
 
   public record ApprovalAction(
-      int nodeOrder,
-      String approverId,
-      String decision,
-      String comment,
-      Instant actedAt
-  ) {
-  }
+      int nodeOrder, String approverId, String decision, String comment, Instant actedAt) {}
 }

@@ -4,12 +4,17 @@ import com.alpha.core.domain.entity.AggregateRoot;
 import com.alpha.core.exception.DomainException;
 import com.alpha.kernel.domain.event.KernelEvents;
 import com.alpha.kernel.domain.exception.KernelError;
-
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 业务受理单聚合根：
+ * 持有核心一等属性（acceptanceNo 等）+ 步骤游标 + 通用扩展黑板（attributes）+ 审计轨迹（trails）。
+ */
 public class ApplyOrder extends AggregateRoot<KernelIds.ApplyId> {
 
   private final String batchId;
@@ -20,26 +25,38 @@ public class ApplyOrder extends AggregateRoot<KernelIds.ApplyId> {
   private final KernelEnums.OperationMode operationMode;
   private final String accountManagerCode;
   private final String operatorId;
-  private final List<String> blockerMessages;
-  private final List<String> warningMessages;
-  private final List<String> materialFileIds;
+  private final List<String> configuredSteps;
+  private final Map<String, Object> attributes;
+  private final List<StepExecutionModels.StepTrail> trails;
   private final Instant createdAt;
-  private String parsedDataFileId;
-  private String errorReportFileId;
-  private KernelEnums.ApplyStatus status;
-  private boolean warningsConfirmed;
+
+  private int currentStepIndex;
+  private StepExecutionModels.OrderLifecycleStatus status;
+  private StepExecutionModels.HumanActionSpec pendingAction;
+  private String waitingEventType;
   private String acceptanceNo;
-  private String receiptFileId;
   private String rejectReason;
 
   private ApplyOrder(
-      KernelIds.ApplyId id, String batchId, String bizType, String customerCode,
-      String productCode, String planCode, KernelEnums.OperationMode operationMode,
-      String accountManagerCode, String operatorId, String parsedDataFileId, String errorReportFileId,
-      KernelEnums.ApplyStatus status, List<String> blockerMessages,
-      List<String> warningMessages, boolean warningsConfirmed,
-      List<String> materialFileIds, String acceptanceNo, String receiptFileId,
-      String rejectReason, Instant createdAt) {
+      KernelIds.ApplyId id,
+      String batchId,
+      String bizType,
+      String customerCode,
+      String productCode,
+      String planCode,
+      KernelEnums.OperationMode operationMode,
+      String accountManagerCode,
+      String operatorId,
+      List<String> configuredSteps,
+      int currentStepIndex,
+      StepExecutionModels.OrderLifecycleStatus status,
+      StepExecutionModels.HumanActionSpec pendingAction,
+      String waitingEventType,
+      String acceptanceNo,
+      Map<String, Object> attributes,
+      List<StepExecutionModels.StepTrail> trails,
+      String rejectReason,
+      Instant createdAt) {
     super(id);
     this.batchId = batchId;
     this.bizType = bizType;
@@ -49,265 +66,348 @@ public class ApplyOrder extends AggregateRoot<KernelIds.ApplyId> {
     this.operationMode = operationMode;
     this.accountManagerCode = accountManagerCode;
     this.operatorId = operatorId;
-    this.parsedDataFileId = parsedDataFileId;
-    this.errorReportFileId = errorReportFileId;
+    this.configuredSteps = List.copyOf(configuredSteps);
+    this.currentStepIndex = currentStepIndex;
     this.status = status;
-    this.blockerMessages = new ArrayList<>(blockerMessages == null ? List.of() : blockerMessages);
-    this.warningMessages = new ArrayList<>(warningMessages == null ? List.of() : warningMessages);
-    this.warningsConfirmed = warningsConfirmed;
-    this.materialFileIds = new ArrayList<>(materialFileIds == null ? List.of() : materialFileIds);
+    this.pendingAction = pendingAction;
+    this.waitingEventType = waitingEventType;
     this.acceptanceNo = acceptanceNo;
-    this.receiptFileId = receiptFileId;
+    this.attributes = new LinkedHashMap<>(attributes == null ? Map.of() : attributes);
+    this.trails = new ArrayList<>(trails == null ? List.of() : trails);
     this.rejectReason = rejectReason;
     this.createdAt = createdAt;
   }
 
   public static ApplyOrder create(
-      KernelIds.ApplyId id, String batchId, String bizType, String customerCode,
-      String productCode, String planCode, KernelEnums.OperationMode operationMode,
-      String accountManagerCode, String operatorId, String parsedDataFileId) {
+      KernelIds.ApplyId id,
+      String batchId,
+      String bizType,
+      String customerCode,
+      String productCode,
+      String planCode,
+      KernelEnums.OperationMode operationMode,
+      String accountManagerCode,
+      String operatorId,
+      List<String> configuredSteps,
+      Map<String, Object> initialAttributes) {
+    if (configuredSteps == null || configuredSteps.isEmpty()) {
+      throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
+    }
     Instant now = Instant.now();
-    ApplyOrder order = new ApplyOrder(
-        id, batchId, bizType, customerCode, productCode, planCode,
-        operationMode, accountManagerCode, operatorId, parsedDataFileId, null,
-        KernelEnums.ApplyStatus.DRAFT, List.of(), List.of(), false, List.of(),
-        null, null, null, now);
-    order.registerEvent(new KernelEvents.ApplyCreatedEvent(
-        id.value(), now, batchId, bizType, planCode, parsedDataFileId, operatorId));
+    ApplyOrder order =
+        new ApplyOrder(
+            id,
+            batchId,
+            bizType,
+            customerCode,
+            productCode,
+            planCode,
+            operationMode,
+            accountManagerCode,
+            operatorId,
+            configuredSteps,
+            0,
+            StepExecutionModels.OrderLifecycleStatus.RUNNING,
+            null,
+            null,
+            null,
+            initialAttributes,
+            List.of(),
+            null,
+            now);
+    String parsedFileId =
+        initialAttributes != null && initialAttributes.get("parsedDataFileId") != null
+            ? String.valueOf(initialAttributes.get("parsedDataFileId"))
+            : null;
+    order.registerEvent(
+        new KernelEvents.ApplyCreatedEvent(
+            id.value(), now, batchId, bizType, planCode, parsedFileId, operatorId));
     return order;
   }
 
   public static ApplyOrder reconstitute(
-      KernelIds.ApplyId id, String batchId, String bizType, String customerCode,
-      String productCode, String planCode, KernelEnums.OperationMode operationMode,
-      String accountManagerCode, String operatorId, String parsedDataFileId, String errorReportFileId,
-      KernelEnums.ApplyStatus status, List<String> blockerMessages,
-      List<String> warningMessages, boolean warningsConfirmed,
-      List<String> materialFileIds, String acceptanceNo, String receiptFileId,
-      String rejectReason, Instant createdAt) {
+      KernelIds.ApplyId id,
+      String batchId,
+      String bizType,
+      String customerCode,
+      String productCode,
+      String planCode,
+      KernelEnums.OperationMode operationMode,
+      String accountManagerCode,
+      String operatorId,
+      List<String> configuredSteps,
+      int currentStepIndex,
+      StepExecutionModels.OrderLifecycleStatus status,
+      StepExecutionModels.HumanActionSpec pendingAction,
+      String waitingEventType,
+      String acceptanceNo,
+      Map<String, Object> attributes,
+      List<StepExecutionModels.StepTrail> trails,
+      String rejectReason,
+      Instant createdAt) {
     return new ApplyOrder(
-        id, batchId, bizType, customerCode, productCode, planCode,
-        operationMode, accountManagerCode, operatorId, parsedDataFileId, errorReportFileId,
-        status, blockerMessages, warningMessages, warningsConfirmed, materialFileIds,
-        acceptanceNo, receiptFileId, rejectReason, createdAt);
+        id,
+        batchId,
+        bizType,
+        customerCode,
+        productCode,
+        planCode,
+        operationMode,
+        accountManagerCode,
+        operatorId,
+        configuredSteps,
+        currentStepIndex,
+        status,
+        pendingAction,
+        waitingEventType,
+        acceptanceNo,
+        attributes,
+        trails,
+        rejectReason,
+        createdAt);
+  }
+
+  public String currentStepCode() {
+    if (currentStepIndex < 0 || currentStepIndex >= configuredSteps.size()) {
+      return "FINISHED";
+    }
+    return configuredSteps.get(currentStepIndex);
   }
 
   /**
-   * 表单解析存在合法性错误时，挂起等待用户下载错误明细 Excel 修正后重新上传。
+   * 外部受理成功时受控写入一等核心属性 acceptanceNo（不可重复覆盖）。
    */
-  public void markFormParseFailed(String errorReportFileId, int errorCount, String actorId) {
-    this.errorReportFileId = errorReportFileId;
-    transition("FORM_PARSE", KernelEnums.ApplyStatus.FORM_PARSE_FAILED, actorId,
-        "表单校验存在 " + errorCount + " 行错误，请下载错误文件修正后重传");
-  }
-
-  /**
-   * 用户修正表单并重新上传解析通过后，刷新 parsedDataFileId 并恢复为 DRAFT。
-   */
-  public void refreshParsedForm(String newParsedDataFileId, String actorId) {
-    this.parsedDataFileId = newParsedDataFileId;
-    this.errorReportFileId = null;
-    this.blockerMessages.clear();
-    transition("REUPLOAD_FORM", KernelEnums.ApplyStatus.DRAFT, actorId, "已重新上传并通过表单基础校验");
-  }
-
-  /**
-   * 记录外部业务校验结果：
-   * - 命中阻断规则 -> BLOCKED_FIX_REQUIRED（等待用户修改数据或处理前置业务后重新校验）
-   * - 命中提示规则 -> CONFIRM_REQUIRED（等待用户阅读并确认）
-   * - 全部通过 -> MATERIALS_PENDING（进入材料收集）
-   */
-  public void recordValidation(List<String> blockers, List<String> warnings, String actorId) {
-    if (status != KernelEnums.ApplyStatus.DRAFT
-        && status != KernelEnums.ApplyStatus.BLOCKED_FIX_REQUIRED
-        && status != KernelEnums.ApplyStatus.LOCAL_VALIDATED) {
-      throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
+  public void assignAcceptanceNo(String acceptanceNo) {
+    if (acceptanceNo == null || acceptanceNo.isBlank()) {
+      throw new DomainException(KernelError.EXTERNAL_CALL_FAILED).withUserDetail("外部受理编号不能为空");
     }
-    this.blockerMessages.clear();
-    this.warningMessages.clear();
-    if (blockers != null && !blockers.isEmpty()) {
-      this.blockerMessages.addAll(blockers);
-      transition("EXTERNAL_VALIDATE", KernelEnums.ApplyStatus.BLOCKED_FIX_REQUIRED, actorId,
-          "触发阻断类业务规则: " + String.join("；", blockers));
-      return;
-    }
-    if (warnings != null && !warnings.isEmpty()) {
-      this.warningMessages.addAll(warnings);
-      transition("EXTERNAL_VALIDATE", KernelEnums.ApplyStatus.CONFIRM_REQUIRED, actorId,
-          "触发提示类业务规则待用户确认");
-      return;
-    }
-    transition("EXTERNAL_VALIDATE", KernelEnums.ApplyStatus.MATERIALS_PENDING, actorId, "外部业务校验通过");
-  }
-
-  public void confirmWarnings(String actorId) {
-    if (status != KernelEnums.ApplyStatus.CONFIRM_REQUIRED) {
-      throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
-    }
-    this.warningsConfirmed = true;
-    registerEvent(new KernelEvents.ApplyWarningConfirmedEvent(
-        id().value(), Instant.now(), actorId, List.copyOf(warningMessages)));
-    transition("CONFIRM_WARNING", KernelEnums.ApplyStatus.MATERIALS_PENDING, actorId, "用户已确认提示信息");
-  }
-
-  public void bindMaterials(List<String> fileIds, String actorId) {
-    if (status != KernelEnums.ApplyStatus.MATERIALS_PENDING && status != KernelEnums.ApplyStatus.EXTERNAL_VALIDATED) {
-      throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
-    }
-    this.materialFileIds.clear();
-    if (fileIds != null) this.materialFileIds.addAll(fileIds);
-    registerEvent(new KernelEvents.ApplyMaterialsBoundEvent(
-        id().value(), Instant.now(), List.copyOf(materialFileIds), actorId));
-    transition("MATERIAL_COLLECT", KernelEnums.ApplyStatus.READY_TO_SUBMIT, actorId, "证明材料已上传绑定");
-  }
-
-  public void markPendingApproval(String actorId) {
-    if (status != KernelEnums.ApplyStatus.READY_TO_SUBMIT) {
-      throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
-    }
-    transition("START_APPROVAL", KernelEnums.ApplyStatus.PENDING_APPROVAL, actorId, "进入提交前审核流程");
-  }
-
-  public void markApproved(String actorId) {
-    if (status != KernelEnums.ApplyStatus.PENDING_APPROVAL) {
-      throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
-    }
-    transition("APPROVAL_PASSED", KernelEnums.ApplyStatus.APPROVED, actorId, "审核全部通过");
-  }
-
-  public void markRejected(String actorId, String reason) {
-    if (status != KernelEnums.ApplyStatus.PENDING_APPROVAL) {
-      throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
-    }
-    this.rejectReason = reason;
-    transition("APPROVAL_REJECTED", KernelEnums.ApplyStatus.REJECTED, actorId, "审核驳回: " + reason);
-  }
-
-  public void markAccepted(String acceptanceNo, String receiptFileId, String actorId) {
-    if (status != KernelEnums.ApplyStatus.READY_TO_SUBMIT && status != KernelEnums.ApplyStatus.APPROVED) {
-      throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
+    if (this.acceptanceNo != null && !this.acceptanceNo.equals(acceptanceNo)) {
+      throw new DomainException(KernelError.INVALID_STATE_TRANSITION).withUserDetail("受理编号已锁定，不可篡改");
     }
     this.acceptanceNo = acceptanceNo;
-    this.receiptFileId = receiptFileId;
-    transition("SUBMIT_EXTERNAL", KernelEnums.ApplyStatus.ACCEPTED, actorId, "外部受理成功: " + acceptanceNo);
-    registerEvent(new KernelEvents.ApplyAcceptedEvent(
-        id().value(), Instant.now(), acceptanceNo, receiptFileId,
-        List.copyOf(materialFileIds), Map.of("planCode", planCode, "bizType", bizType)));
   }
 
-  public void rollbackTo(KernelEnums.ApplyStatus targetStatus, String stepCode, String actorId, String reason) {
-    if (status.isInTransit() || status == KernelEnums.ApplyStatus.COMPLETED || status == KernelEnums.ApplyStatus.REJECTED) {
+  public void putAttributes(Map<String, Object> outputs) {
+    if (outputs != null && !outputs.isEmpty()) {
+      this.attributes.putAll(outputs);
+    }
+  }
+
+  public boolean completeCurrentStepAndAdvance(Map<String, Object> outputs, String actorId) {
+    ensureActive();
+    putAttributes(outputs);
+    String finishedStep = currentStepCode();
+    StepExecutionModels.OrderLifecycleStatus prevStatus = this.status;
+    this.pendingAction = null;
+    this.waitingEventType = null;
+
+    if (currentStepIndex + 1 >= configuredSteps.size()) {
+      this.status = StepExecutionModels.OrderLifecycleStatus.COMPLETED;
+      recordTrail(finishedStep, "STEP_COMPLETED", prevStatus, this.status, actorId, "末节点完成，流程办结");
+      registerEvent(
+          new KernelEvents.ApplyStepProgressedEvent(
+              id().value(),
+              Instant.now(),
+              finishedStep,
+              prevStatus.name(),
+              this.status.name(),
+              actorId,
+              "流程办结"));
+      registerEvent(
+          new KernelEvents.ApplyCompletedEvent(
+              id().value(), Instant.now(), batchId, acceptanceNo, "COMPLETED"));
+      return false;
+    }
+
+    this.currentStepIndex++;
+    this.status = StepExecutionModels.OrderLifecycleStatus.RUNNING;
+    String nextStep = currentStepCode();
+    recordTrail(
+        finishedStep, "STEP_ADVANCED", prevStatus, this.status, actorId, "流转至下一步: " + nextStep);
+    registerEvent(
+        new KernelEvents.ApplyStepProgressedEvent(
+            id().value(),
+            Instant.now(),
+            finishedStep,
+            prevStatus.name(),
+            this.status.name(),
+            actorId,
+            "进入步骤: " + nextStep));
+    return true;
+  }
+
+  public void suspendForHuman(
+      StepExecutionModels.HumanActionSpec action, Map<String, Object> outputs, String actorId) {
+    ensureActive();
+    putAttributes(outputs);
+    StepExecutionModels.OrderLifecycleStatus prevStatus = this.status;
+    this.status = StepExecutionModels.OrderLifecycleStatus.WAITING_HUMAN;
+    this.pendingAction = action;
+    this.waitingEventType = null;
+    recordTrail(
+        currentStepCode(),
+        "SUSPEND_HUMAN",
+        prevStatus,
+        this.status,
+        actorId,
+        action.actionType() + ": " + action.title());
+    registerEvent(
+        new KernelEvents.ApplyStepProgressedEvent(
+            id().value(),
+            Instant.now(),
+            currentStepCode(),
+            prevStatus.name(),
+            this.status.name(),
+            actorId,
+            action.title()));
+  }
+
+  public void suspendForAsync(
+      String expectedEventType, Map<String, Object> outputs, String actorId) {
+    ensureActive();
+    putAttributes(outputs);
+    StepExecutionModels.OrderLifecycleStatus prevStatus = this.status;
+    this.status = StepExecutionModels.OrderLifecycleStatus.WAITING_ASYNC;
+    this.waitingEventType = expectedEventType;
+    this.pendingAction = null;
+    recordTrail(
+        currentStepCode(),
+        "SUSPEND_ASYNC",
+        prevStatus,
+        this.status,
+        actorId,
+        "等待异步事件: " + expectedEventType);
+    registerEvent(
+        new KernelEvents.ApplyStepProgressedEvent(
+            id().value(),
+            Instant.now(),
+            currentStepCode(),
+            prevStatus.name(),
+            this.status.name(),
+            actorId,
+            "等待异步事件: " + expectedEventType));
+  }
+
+  public void blockAtCurrentStep(List<String> blockers, String errorFileId, String actorId) {
+    ensureActive();
+    StepExecutionModels.OrderLifecycleStatus prevStatus = this.status;
+    this.status = StepExecutionModels.OrderLifecycleStatus.WAITING_HUMAN;
+    this.pendingAction =
+        new StepExecutionModels.HumanActionSpec(
+            "FIX_BLOCKER_ISSUES",
+            "业务校验阻断",
+            "存在阻断性问题，请修正后重试",
+            blockers,
+            errorFileId,
+            Map.of());
+    recordTrail(
+        currentStepCode(),
+        "STEP_BLOCKED",
+        prevStatus,
+        this.status,
+        actorId,
+        String.join("；", blockers));
+  }
+
+  public void rollbackToStepIndex(int targetIndex, String actorId, String reason) {
+    if (status.isTerminal()
+        || status == StepExecutionModels.OrderLifecycleStatus.WAITING_ASYNC
+        || acceptanceNo != null
+        || targetIndex < 0
+        || targetIndex >= currentStepIndex) {
+      throw new DomainException(KernelError.INVALID_STATE_TRANSITION)
+          .withUserDetail("当前阶段不允许回退");
+    }
+    String fromStep = currentStepCode();
+    StepExecutionModels.OrderLifecycleStatus prevStatus = this.status;
+    this.currentStepIndex = targetIndex;
+    this.status = StepExecutionModels.OrderLifecycleStatus.RUNNING;
+    this.pendingAction = null;
+    this.waitingEventType = null;
+    String toStep = currentStepCode();
+    recordTrail(
+        fromStep,
+        "STEP_ROLLBACK",
+        prevStatus,
+        this.status,
+        actorId,
+        "回退至步骤 " + toStep + (reason != null ? (": " + reason) : ""));
+    registerEvent(
+        new KernelEvents.ApplyStepProgressedEvent(
+            id().value(),
+            Instant.now(),
+            fromStep,
+            prevStatus.name(),
+            this.status.name(),
+            actorId,
+            "回退至步骤: " + toStep));
+  }
+
+  public void reject(String actorId, String reason) {
+    if (status.isTerminal()) {
       throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
     }
-    if (targetStatus == KernelEnums.ApplyStatus.DRAFT) {
-      this.warningsConfirmed = false;
-      this.blockerMessages.clear();
-    }
-    transition("ROLLBACK:" + stepCode, targetStatus, actorId, reason == null ? "回退上一步" : reason);
+    StepExecutionModels.OrderLifecycleStatus prevStatus = this.status;
+    this.status = StepExecutionModels.OrderLifecycleStatus.REJECTED;
+    this.rejectReason = reason;
+    this.pendingAction = null;
+    this.waitingEventType = null;
+    recordTrail(currentStepCode(), "ORDER_REJECTED", prevStatus, this.status, actorId, reason);
+    registerEvent(
+        new KernelEvents.ApplyStepProgressedEvent(
+            id().value(),
+            Instant.now(),
+            currentStepCode(),
+            prevStatus.name(),
+            this.status.name(),
+            actorId,
+            "单据终止: " + reason));
+    registerEvent(
+        new KernelEvents.ApplyRejectedEvent(
+            id().value(), Instant.now(), batchId, actorId, reason));
   }
 
-  public void markCompleted(String externalResult) {
-    if (!status.isInTransit()) {
+  private void ensureActive() {
+    if (status.isTerminal()) {
       throw new DomainException(KernelError.INVALID_STATE_TRANSITION);
     }
-    transition("EXTERNAL_CALLBACK", KernelEnums.ApplyStatus.COMPLETED, "SYSTEM", "外部办理完成: " + externalResult);
-    registerEvent(new KernelEvents.ApplyCompletedEvent(id().value(), Instant.now(), acceptanceNo, externalResult));
   }
 
-  public KernelEnums.HumanActionType nextHumanAction() {
-    return switch (status) {
-      case DRAFT -> KernelEnums.HumanActionType.UPLOAD_OR_INPUT_DATA;
-      case FORM_PARSE_FAILED -> KernelEnums.HumanActionType.DOWNLOAD_AND_FIX_FORM_ERRORS;
-      case BLOCKED_FIX_REQUIRED -> KernelEnums.HumanActionType.FIX_BLOCKER_ISSUES;
-      case CONFIRM_REQUIRED -> KernelEnums.HumanActionType.CONFIRM_WARNINGS;
-      case MATERIALS_PENDING, EXTERNAL_VALIDATED -> KernelEnums.HumanActionType.UPLOAD_MATERIALS;
-      case READY_TO_SUBMIT -> KernelEnums.HumanActionType.PREVIEW_AND_SUBMIT;
-      case PENDING_APPROVAL -> KernelEnums.HumanActionType.APPROVE_OR_REJECT;
-      case ACCEPTED, ARCHIVING -> KernelEnums.HumanActionType.NONE_IN_TRANSIT;
-      case COMPLETED, REJECTED, APPROVED, LOCAL_VALIDATED -> KernelEnums.HumanActionType.NONE_FINISHED;
-    };
+  private void recordTrail(
+      String stepCode,
+      String action,
+      StepExecutionModels.OrderLifecycleStatus from,
+      StepExecutionModels.OrderLifecycleStatus to,
+      String actorId,
+      String detail) {
+    trails.add(
+        new StepExecutionModels.StepTrail(
+            currentStepIndex,
+            stepCode,
+            action,
+            from.name(),
+            to.name(),
+            actorId,
+            detail,
+            Instant.now()));
   }
 
-  private void transition(String stepCode, KernelEnums.ApplyStatus to, String actorId, String detail) {
-    KernelEnums.ApplyStatus from = this.status;
-    this.status = to;
-    registerEvent(new KernelEvents.ApplyStepProgressedEvent(
-        id().value(), Instant.now(), stepCode, from.name(), to.name(), actorId, detail));
-  }
-
-  public String batchId() {
-    return batchId;
-  }
-
-  public String bizType() {
-    return bizType;
-  }
-
-  public String customerCode() {
-    return customerCode;
-  }
-
-  public String productCode() {
-    return productCode;
-  }
-
-  public String planCode() {
-    return planCode;
-  }
-
-  public KernelEnums.OperationMode operationMode() {
-    return operationMode;
-  }
-
-  public String accountManagerCode() {
-    return accountManagerCode;
-  }
-
-  public String operatorId() {
-    return operatorId;
-  }
-
-  public String parsedDataFileId() {
-    return parsedDataFileId;
-  }
-
-  public String errorReportFileId() {
-    return errorReportFileId;
-  }
-
-  public KernelEnums.ApplyStatus status() {
-    return status;
-  }
-
-  public List<String> blockerMessages() {
-    return List.copyOf(blockerMessages);
-  }
-
-  public List<String> warningMessages() {
-    return List.copyOf(warningMessages);
-  }
-
-  public boolean warningsConfirmed() {
-    return warningsConfirmed;
-  }
-
-  public List<String> materialFileIds() {
-    return List.copyOf(materialFileIds);
-  }
-
-  public String acceptanceNo() {
-    return acceptanceNo;
-  }
-
-  public String receiptFileId() {
-    return receiptFileId;
-  }
-
-  public String rejectReason() {
-    return rejectReason;
-  }
-
-  public Instant createdAt() {
-    return createdAt;
-  }
+  public String batchId() { return batchId; }
+  public String bizType() { return bizType; }
+  public String customerCode() { return customerCode; }
+  public String productCode() { return productCode; }
+  public String planCode() { return planCode; }
+  public KernelEnums.OperationMode operationMode() { return operationMode; }
+  public String accountManagerCode() { return accountManagerCode; }
+  public String operatorId() { return operatorId; }
+  public List<String> configuredSteps() { return configuredSteps; }
+  public int currentStepIndex() { return currentStepIndex; }
+  public StepExecutionModels.OrderLifecycleStatus status() { return status; }
+  public StepExecutionModels.HumanActionSpec pendingAction() { return pendingAction; }
+  public String waitingEventType() { return waitingEventType; }
+  public String acceptanceNo() { return acceptanceNo; }
+  public Map<String, Object> attributes() { return Collections.unmodifiableMap(attributes); }
+  public List<StepExecutionModels.StepTrail> trails() { return List.copyOf(trails); }
+  public String rejectReason() { return rejectReason; }
+  public Instant createdAt() { return createdAt; }
 }

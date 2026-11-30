@@ -3,14 +3,15 @@ package com.alpha.kernel;
 import com.alpha.core.web.api.ApiResult;
 import com.alpha.file.api.client.FileServiceClient;
 import com.alpha.file.api.dto.FileDtos;
-import com.alpha.kernel.application.service.AnnuityApplyCommandService;
-import com.alpha.kernel.application.service.AnnuityApplyQueryService;
-import com.alpha.kernel.application.service.AnnuityApprovalService;
+import com.alpha.kernel.application.service.ProcessEngineService;
 import com.alpha.kernel.application.service.ProcessSnapshot;
+import com.alpha.kernel.application.step.*;
 import com.alpha.kernel.domain.model.ApplyOrder;
 import com.alpha.kernel.domain.model.BusinessBatch;
 import com.alpha.kernel.domain.model.KernelEnums;
+import com.alpha.kernel.domain.model.StepExecutionModels;
 import com.alpha.kernel.domain.port.KernelPorts;
+import com.alpha.kernel.domain.spi.ProcessStepHandler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,12 +31,14 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@DisplayName("企业年金 Kernel 全链路与两级审核集成测试（H2 + Outbox 事件审计）")
+@DisplayName("SPI 轻量化业务流程编排引擎全链路集成测试（含智能回退、审批作废重提与批次统计联动）")
 class AnnuityKernelIntegrationTest {
 
-  @Autowired AnnuityApplyCommandService commandService;
-  @Autowired AnnuityApprovalService approvalService;
-  @Autowired AnnuityApplyQueryService queryService;
+  private static final org.slf4j.Logger log =
+      org.slf4j.LoggerFactory.getLogger(AnnuityKernelIntegrationTest.class);
+
+  @Autowired ProcessEngineService engineService;
+  @Autowired com.alpha.core.observability.api.BusinessIdContext businessIdContext;
   @Autowired JdbcClient jdbcClient;
   @MockitoBean FileServiceClient fileServiceClient;
 
@@ -43,15 +46,15 @@ class AnnuityKernelIntegrationTest {
   org.springframework.web.client.RestClient kernelFileRestClient;
 
   @Test
-  void shouldCompleteFullLifecycleWithSplitAndTwoStepApprovalAndAuditEvents() {
+  void shouldOrchestrateSpiStepsSmartRollbackApprovalCancelAndBatchAutoCompletion() {
     when(fileServiceClient.generateFromTemplate(any()))
         .thenReturn(
             ApiResult.success(
                 new FileDtos.FileGenerateResponse("receipt-f-1", "receipt.pdf", 1024L)));
 
-    // 1. 进入菜单检查冲突并创建批次
+    // 1. 创建业务批次
     BusinessBatch batch =
-        commandService.enterMenuAndCreateBatch(
+        engineService.createBatch(
             "ANNUITY_ENROLL",
             "000234",
             "PROD-COLL-1",
@@ -59,88 +62,173 @@ class AnnuityKernelIntegrationTest {
             KernelEnums.OperationMode.TRUSTEE_AND_ACCOUNT_MANAGER,
             "AM-01",
             "op-1");
+    try (var batchScope = businessIdContext.openScope(batch.id().value())) {
+      log.info("测试校验批次创建完成: batchId={}", batch.id().value());
 
-    // 2. 表单按计划拆分为 2 个申请单
-    List<ApplyOrder> applies =
-        commandService.createAppliesFromSplits(
-            batch.id().value(), Map.of("PLAN-A", "ndjson-a", "PLAN-B", "ndjson-b"));
-    assertThat(applies).hasSize(2);
+      // 2. 拆单启动两个子申请单
+      List<ProcessSnapshot> started =
+          engineService.startAppliesFromSplits(
+              batch.id().value(),
+              Map.of(
+                  "PLAN-A",
+                  Map.of("hasErrors", true, "errorReportFileId", "err-excel-1", "errorCount", 2),
+                  "PLAN-B",
+                  Map.of("parsedDataFileId", "ndjson-b")));
+      assertThat(started).hasSize(2);
+      log.info("测试校验拆单启动完成: applyIds={}", started.stream().map(ProcessSnapshot::applyId).toList());
 
-    String applyA = applies.getFirst().id().value();
+      ProcessSnapshot snapA =
+          started.stream().filter(s -> "PLAN-A".equals(s.planCode())).findFirst().orElseThrow();
+      ProcessSnapshot snapB =
+          started.stream().filter(s -> "PLAN-B".equals(s.planCode())).findFirst().orElseThrow();
 
-    // 3. 模拟表单解析报错 -> 下载错误文件 -> 修正重传
-    ApplyOrder errOrder = commandService.markFormParseFailed(applyA, "err-excel-1", 2, "SYSTEM");
-    assertThat(errOrder.status()).isEqualTo(KernelEnums.ApplyStatus.FORM_PARSE_FAILED);
-    assertThat(queryService.getProcessSnapshot(applyA).nextHumanAction())
-        .isEqualTo(KernelEnums.HumanActionType.DOWNLOAD_AND_FIX_FORM_ERRORS);
-    commandService.reuploadParsedForm(applyA, "ndjson-a-v2", "op-1");
+      String applyA = snapA.applyId();
+      String applyB = snapB.applyId();
 
-    // 4. 外部校验（触发提示规则）-> 用户确认 -> 绑定材料 -> 发起两级审核
-    ApplyOrder validated = commandService.validateApply(applyA, "op-1");
-    assertThat(validated.status()).isEqualTo(KernelEnums.ApplyStatus.CONFIRM_REQUIRED);
+      // 3. 验证智能回退（PREV）：PLAN-B 当前停在 EXTERNAL_VALIDATE（前一步是纯自动步骤 CUSTOM_RISK_CHECK）
+      // 点击“上一步”应自动穿透 CUSTOM_RISK_CHECK，直达人工交互步骤 FORM_PARSE
+      assertThat(snapB.currentStepCode()).isEqualTo(ExternalValidateStepHandler.STEP_CODE);
+      ProcessSnapshot rolledBackB =
+          engineService.advance(
+              applyB, KernelEnums.TransitionDirection.PREV, Map.of("reason", "重新核对上传表格"), "op-1");
+      assertThat(rolledBackB.currentStepCode()).isEqualTo(FormParseStepHandler.STEP_CODE);
 
-    commandService.confirmWarnings(applyA, "op-1");
-    commandService.bindMaterials(applyA, List.of("mat-zip-1"), "op-1");
-    ApplyOrder pending = approvalService.submitOrStartApproval(applyA, "op-1");
-    assertThat(pending.status()).isEqualTo(KernelEnums.ApplyStatus.PENDING_APPROVAL);
+      // 4. 推进 PLAN-A：修正表单 -> 确认警告 -> 上传材料 -> 进入两级审批
+      snapA =
+          engineService.advance(
+              applyA,
+              KernelEnums.TransitionDirection.NEXT,
+              Map.of("hasErrors", false, "parsedDataFileId", "ndjson-a-v2"),
+              "op-1");
+      assertThat(snapA.currentStepCode()).isEqualTo(ExternalValidateStepHandler.STEP_CODE);
 
-    // 5. 节点1同级互审 -> 节点2上级角色审批通过 -> 自动提交外部受理并生成受理单
-    approvalService.approveNode(applyA, "peer-op-2", "同意");
-    ApplyOrder accepted = approvalService.approveNode(applyA, "supervisor-1", "复核通过");
-    assertThat(accepted.status()).isEqualTo(KernelEnums.ApplyStatus.ACCEPTED);
-    assertThat(accepted.acceptanceNo()).isEqualTo("ACC-2026-0001");
-    assertThat(accepted.receiptFileId()).isEqualTo("receipt-f-1");
+      snapA =
+          engineService.advance(
+              applyA,
+              KernelEnums.TransitionDirection.NEXT,
+              Map.of("warningsConfirmed", true),
+              "op-1");
+      assertThat(snapA.currentStepCode()).isEqualTo(MaterialCollectStepHandler.STEP_CODE);
 
-    // 6. 外部回调完结，解除在途阻塞
-    ApplyOrder completed = approvalService.handleExternalCallback(applyA, "SUCCESS");
-    assertThat(completed.status()).isEqualTo(KernelEnums.ApplyStatus.COMPLETED);
+      snapA =
+          engineService.advance(
+              applyA,
+              KernelEnums.TransitionDirection.NEXT,
+              Map.of("materialFileIds", List.of("mat-zip-1")),
+              "op-1");
+      assertThat(snapA.currentStepCode()).isEqualTo(ApprovalStepHandler.STEP_CODE);
 
-    // 7. 验证第二笔申请单通过统一入口 advance(NEXT / PREV) 驱动全流程（含回退上一步）
-    String applyB = applies.get(1).id().value();
-    ProcessSnapshot snap1 =
-        commandService.advance(applyB, KernelEnums.TransitionDirection.NEXT, Map.of(), "op-1");
-    assertThat(snap1.status()).isEqualTo(KernelEnums.ApplyStatus.CONFIRM_REQUIRED);
+      // 5. 在审批节点点击“上一步”回退 -> 旧审批实例作废（CANCELLED），单据退回 MATERIAL_COLLECT
+      snapA =
+          engineService.advance(
+              applyA,
+              KernelEnums.TransitionDirection.PREV,
+              Map.of("reason", "补充盖章材料"),
+              "op-1");
+      assertThat(snapA.currentStepCode()).isEqualTo(MaterialCollectStepHandler.STEP_CODE);
 
-    ProcessSnapshot snap2 =
-        commandService.advance(applyB, KernelEnums.TransitionDirection.NEXT, Map.of(), "op-1");
-    assertThat(snap2.status()).isEqualTo(KernelEnums.ApplyStatus.MATERIALS_PENDING);
+      // 重新提交材料 -> 创建第 2 条 PENDING 审批实例 -> 完成两级审批 -> 自动提交外部受理并写入一等字段 acceptanceNo
+      engineService.advance(
+          applyA,
+          KernelEnums.TransitionDirection.NEXT,
+          Map.of("materialFileIds", List.of("mat-zip-2")),
+          "op-1");
+      engineService.advance(
+          applyA,
+          KernelEnums.TransitionDirection.NEXT,
+          Map.of("decision", "APPROVE", "comment", "同级复核通过"),
+          "peer-op-2");
+      snapA =
+          engineService.advance(
+              applyA,
+              KernelEnums.TransitionDirection.NEXT,
+              Map.of("decision", "APPROVE", "comment", "上级终审通过"),
+              "supervisor-1");
 
-    ProcessSnapshot snap3 =
-        commandService.advance(
-            applyB,
-            KernelEnums.TransitionDirection.NEXT,
-            Map.of("materialFileIds", List.of("m-1")),
-            "op-1");
-    assertThat(snap3.status()).isEqualTo(KernelEnums.ApplyStatus.READY_TO_SUBMIT);
+      assertThat(snapA.currentStepCode()).isEqualTo(ExternalSubmitStepHandler.STEP_CODE);
+      assertThat(snapA.status()).isEqualTo(StepExecutionModels.OrderLifecycleStatus.WAITING_ASYNC);
+      assertThat(snapA.acceptanceNo()).isEqualTo("ACC-2026-0001");
 
-    // 预览页回退上一步 -> 自动回到 MATERIALS_PENDING
-    ProcessSnapshot back =
-        commandService.advance(
-            applyB,
-            KernelEnums.TransitionDirection.PREV,
-            Map.of("reason", "补充材料"),
-            "op-1");
-    assertThat(back.status()).isEqualTo(KernelEnums.ApplyStatus.MATERIALS_PENDING);
+      // 6. 外部异步办结唤醒 PLAN-A，同时将 PLAN-B 走完办结 -> 验证批次自动汇总统计并跃迁为 COMPLETED
+      snapA =
+          engineService.resumeByAsyncEvent(
+              applyA,
+              ExternalSubmitStepHandler.EVENT_EXTERNAL_COMPLETED,
+              Map.of("externalResult", "SUCCESS"),
+              "SYSTEM");
+      assertThat(snapA.status()).isEqualTo(StepExecutionModels.OrderLifecycleStatus.COMPLETED);
 
-    // 8. 验证全链路每一步均已产生 Outbox 领域事件
-    List<String> eventTypes =
-        jdbcClient
-            .sql("SELECT event_type FROM domain_event_outbox WHERE business_id = :aid ORDER BY id")
-            .param("aid", applyA)
-            .query(String.class)
-            .list();
-    assertThat(eventTypes)
-        .contains(
-            "annuity.apply.created.v1",
-            "annuity.apply.step.progressed.v1",
-            "annuity.apply.warning.confirmed.v1",
-            "annuity.apply.materials.bound.v1",
-            "annuity.apply.accepted.v1",
-            "annuity.apply.completed.v1");
+      // 推进 PLAN-B 至完结
+      engineService.advance(
+          applyB,
+          KernelEnums.TransitionDirection.NEXT,
+          Map.of("hasErrors", false, "parsedDataFileId", "ndjson-b-v2"),
+          "op-1");
+      engineService.advance(
+          applyB,
+          KernelEnums.TransitionDirection.NEXT,
+          Map.of("warningsConfirmed", true),
+          "op-1");
+      engineService.advance(
+          applyB,
+          KernelEnums.TransitionDirection.NEXT,
+          Map.of("materialFileIds", List.of("mat-b-1")),
+          "op-1");
+      engineService.advance(
+          applyB,
+          KernelEnums.TransitionDirection.NEXT,
+          Map.of("decision", "APPROVE", "comment", "同级通过"),
+          "peer-op-2");
+      engineService.advance(
+          applyB,
+          KernelEnums.TransitionDirection.NEXT,
+          Map.of("decision", "APPROVE", "comment", "上级通过"),
+          "supervisor-1");
+      engineService.resumeByAsyncEvent(
+          applyB,
+          ExternalSubmitStepHandler.EVENT_EXTERNAL_COMPLETED,
+          Map.of("externalResult", "SUCCESS"),
+          "SYSTEM");
+
+      BusinessBatch completedBatch = engineService.getBatch(batch.id().value());
+      assertThat(completedBatch.status()).isEqualTo(KernelEnums.BatchStatus.COMPLETED);
+      assertThat(completedBatch.completedApplyIds()).containsExactlyInAnyOrder(applyA, applyB);
+
+      // 7. 验证 Outbox 领域事件完整记录全链路推进轨迹与批次完结事件
+      List<String> batchEvents =
+          jdbcClient
+              .sql("SELECT event_type FROM domain_event_outbox WHERE business_id = :bid ORDER BY id")
+              .param("bid", batch.id().value())
+              .query(String.class)
+              .list();
+      assertThat(batchEvents)
+          .contains("annuity.batch.created.v1", "annuity.batch.completed.v1");
+    }
   }
 
   @SpringBootApplication
   static class TestApp {
+
+    @Bean
+    ProcessStepHandler customRiskCheckStepHandler() {
+      return new ProcessStepHandler() {
+        @Override
+        public String stepCode() {
+          return "CUSTOM_RISK_CHECK";
+        }
+
+        @Override
+        public boolean isInteractive() {
+          return false;
+        }
+
+        @Override
+        public StepOutcome execute(StepContext context) {
+          return StepOutcome.proceed(Map.of("riskChecked", true));
+        }
+      };
+    }
+
     @Bean
     KernelPorts.ExternalBusinessPort externalBusinessPort() {
       return new KernelPorts.ExternalBusinessPort() {

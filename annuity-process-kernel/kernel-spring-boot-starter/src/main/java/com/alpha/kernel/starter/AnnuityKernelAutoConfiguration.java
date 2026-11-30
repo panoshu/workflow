@@ -1,12 +1,15 @@
 package com.alpha.kernel.starter;
 
-import com.alpha.kernel.domain.service.ApplyFlowPolicy;
+import com.alpha.kernel.application.port.OperatorContextPort;
+import com.alpha.kernel.domain.service.ProcessOrchestrationDomainService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.context.request.NativeWebRequest;
+import org.springframework.web.context.request.RequestContextHolder;
 
 @AutoConfiguration
 @ComponentScan(basePackages = "com.alpha.kernel")
@@ -14,8 +17,22 @@ public class AnnuityKernelAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  public ApplyFlowPolicy applyFlowPolicy() {
-    return new ApplyFlowPolicy();
+  public ProcessOrchestrationDomainService processOrchestrationDomainService() {
+    return new ProcessOrchestrationDomainService();
+  }
+
+  @Bean
+  @ConditionalOnMissingBean
+  public OperatorContextPort operatorContextPort() {
+    return () -> {
+      if (RequestContextHolder.getRequestAttributes() instanceof NativeWebRequest webRequest) {
+        String op = webRequest.getHeader("X-Operator-Id");
+        if (op != null && !op.isBlank()) {
+          return op;
+        }
+      }
+      return "SYSTEM";
+    };
   }
 
   @Bean(name = "kernelFileRestClient")

@@ -1,30 +1,24 @@
 package com.alpha.kernel.application.service;
 
-import com.alpha.kernel.domain.model.KernelEnums;
-
+import com.alpha.kernel.domain.model.StepExecutionModels;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 面向前端的人工介入状态快照：告诉前端当前处于哪一步、需要用户做什么动作、展示什么配置与提示。
+ * 面向前端的通用步骤引擎状态快照（支持前端拉取当前停留步骤、人工交互指令与全链路执行轨迹）。
  */
 public record ProcessSnapshot(
     String applyId,
     String batchId,
     String bizType,
     String planCode,
-    KernelEnums.ApplyStatus status,
-    KernelEnums.HumanActionType nextHumanAction,
-    String parsedDataFileId,
-    String errorReportFileId,
-    List<String> blockerMessages,
-    List<String> warningMessages,
-    boolean warningsConfirmed,
-    List<String> requiredMaterials,
-    List<String> uploadedMaterialFileIds,
-    List<String> currentEligibleApprovers,
+    List<String> configuredSteps,
+    int currentStepIndex,
+    String currentStepCode,
+    StepExecutionModels.OrderLifecycleStatus status,
+    StepExecutionModels.HumanActionSpec pendingAction,
+    String waitingEventType,
     String acceptanceNo,
-    String receiptFileId,
-    Map<String, Object> uiSchema
-) {
-}
+    Map<String, Object> attributes,
+    List<StepExecutionModels.StepTrail> trails,
+    Map<String, Object> uiSchema) {}

@@ -1,25 +1,29 @@
-profileKey: "ANNUITY_ENROLL:DEFAULT"
-bizType: "ANNUITY_ENROLL"
+profileKey: ANNUITY_ENROLL:000234:COLL:TWO_STEP
+bizType: ANNUITY_ENROLL
+customerCode: "000234"
+productCode: PROD-COLL-1
+planCode: "*"
+operationMode: TRUSTEE_AND_ACCOUNT_MANAGER
+accountManagerCode: "*"
 steps:
-  - "CONFLICT_CHECK"
-  - "DATA_INPUT"
-  - "LOCAL_VALIDATE"
-  - "EXTERNAL_VALIDATE"
-  - "MATERIAL_COLLECT"
-  - "PREVIEW"
-  - "SUBMIT_EXTERNAL"
-  - "ARCHIVE_MATERIALS"
-receiptTemplateCode: "enterprise-annuity-enroll-template"
+  - FORM_PARSE
+  - CUSTOM_RISK_CHECK      # 业务线通过 ProcessStepHandler SPI 扩展的自定义步骤
+  - EXTERNAL_VALIDATE
+  - MATERIAL_COLLECT
+  - APPROVAL
+  - SUBMIT_EXTERNAL
+receiptTemplateCode: enterprise-annuity-enroll-template
 approval:
   enabled: true
   nodes:
     - nodeOrder: 1
-      planScope: "CURRENT_PLAN"
-      roleScope: "SAME_ROLE_PEER"
-      roleCodes: ["OPERATOR"]
+      planScope: CURRENT_PLAN
+      roleScope: SAME_ROLE_PEER
+      roleCodes: ["OPER_MAKER"]
     - nodeOrder: 2
-      planScope: "ALL_PLANS_OF_PRODUCT"
-      roleScope: "HIGHER_ROLE"
-      roleCodes: ["SUPERVISOR"]
+      planScope: CURRENT_PLAN
+      roleScope: HIGHER_ROLE
+      roleCodes: ["OPER_CHECKER"]
 uiSchema:
-  confirmPrompt: "请确认已知晓上述业务提示规则后再继续上传材料"
+  allowSplitByPlan: true
+  showPreviewBeforeSubmit: true

@@ -70,7 +70,7 @@ public class YamlProcessProfileRepository implements ProcessProfile.Repository {
         .max(Comparator.comparingInt(this::specificityScore))
         .orElseGet(() -> new ProcessProfile(
             bizType + ":FALLBACK", bizType, null, null, null, null, null,
-            List.of("CONFLICT_CHECK", "DATA_INPUT", "EXTERNAL_VALIDATE", "MATERIAL_COLLECT", "SUBMIT_EXTERNAL"),
+            List.of("FORM_PARSE", "EXTERNAL_VALIDATE", "MATERIAL_COLLECT", "SUBMIT_EXTERNAL"),
             "enterprise-annuity-enroll-template",
             new ProcessProfile.ApprovalConfig(false, List.of()),
             java.util.Map.of()));
