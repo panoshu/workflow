@@ -1,4 +1,8 @@
 spring:
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
   datasource:
     url: jdbc:h2:mem:demo_app_db;MODE=MySQL;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver

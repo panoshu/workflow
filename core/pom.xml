@@ -31,6 +31,10 @@
     <module>event/domain-event-spring-boot-starter</module>
     <module>cache/cache-api</module>
     <module>cache/cache-spring-boot-starter</module>
+    <module>auth/auth-sdk-api</module>
+    <module>auth/auth-sdk-spring-boot-starter</module>
+    <module>config/config-api</module>
+    <module>config/config-spring-boot-starter</module>
   </modules>
 
   <dependencyManagement>

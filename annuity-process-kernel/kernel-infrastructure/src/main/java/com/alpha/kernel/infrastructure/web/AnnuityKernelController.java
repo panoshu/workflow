@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.bind.annotation.RestController;
+import java.util.Map;
 
 /**
  * 业务流程内核通用 REST API 控制器：
@@ -34,14 +36,17 @@ public class AnnuityKernelController {
   private final ProcessEngineService engineService;
   private final FileTransferPort fileTransferPort;
   private final OperatorContextPort operatorContextPort;
+  private final JdbcClient jdbcClient;
 
   public AnnuityKernelController(
       ProcessEngineService engineService,
       FileTransferPort fileTransferPort,
-      OperatorContextPort operatorContextPort) {
+      OperatorContextPort operatorContextPort,
+      JdbcClient jdbcClient) {
     this.engineService = engineService;
     this.fileTransferPort = fileTransferPort;
     this.operatorContextPort = operatorContextPort;
+    this.jdbcClient = jdbcClient;
   }
 
   // ==================== 1. 批次生命周期接口 ====================
@@ -101,6 +106,21 @@ public class AnnuityKernelController {
   }
 
   // ==================== 2. 受理单快照与步骤流转接口 ====================
+
+  @GetMapping("/applies/{applyId}/timeline")
+  public ApiResult<List<Map<String, Object>>> getApplyTimeline(@PathVariable String applyId) {
+    List<Map<String, Object>> events = jdbcClient.sql(
+            "SELECT event_id, event_type, payload, occurred_at, status FROM domain_event_outbox WHERE business_id = :aid ORDER BY id ASC")
+        .param("aid", applyId)
+        .query((rs, n) -> Map.<String, Object>of(
+            "eventId", rs.getString("event_id"),
+            "eventType", rs.getString("event_type"),
+            "payload", rs.getString("payload"),
+            "occurredAt", rs.getTimestamp("occurred_at").toInstant().toString(),
+            "status", rs.getString("status")))
+        .list();
+    return ApiResult.success(events);
+  }
 
   @GetMapping("/applies/{applyId}")
   public ApiResult<ProcessSnapshot> getApplySnapshot(@PathVariable String applyId) {

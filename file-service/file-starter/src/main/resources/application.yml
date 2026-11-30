@@ -19,6 +19,15 @@ spring:
     redis:
       host: 127.0.0.1
       port: 6379
+      password: redis
+      connect-timeout: 3s
+      timeout: 3s
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:nacos}
   servlet:
     multipart:
       enabled: true

@@ -1,6 +1,7 @@
 package com.alpha.core.cache.api;
 
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -15,9 +16,18 @@ public interface CacheClient {
   <V> Optional<V> get(String cacheName, String key, Class<V> valueType);
 
   /**
-   * 批量读取缓存（自动过滤未命中项）。
+   * 批量读取缓存（自动过滤未命中项；适配器可重写为原生批量命令如 Redis MGET）。
    */
-  <V> Map<String, V> getAll(String cacheName, Set<String> keys, Class<V> valueType);
+  default <V> Map<String, V> getAll(String cacheName, Set<String> keys, Class<V> valueType) {
+    if (keys == null || keys.isEmpty()) {
+      return Map.of();
+    }
+    Map<String, V> result = new LinkedHashMap<>(keys.size());
+    for (String key : keys) {
+      get(cacheName, key, valueType).ifPresent(val -> result.put(key, val));
+    }
+    return result;
+  }
 
   /**
    * 读取缓存；未命中时执行 loader 加载并回填（是否缓存 null 由 YAML 中的 cacheNullValue 控制）。
@@ -39,19 +49,29 @@ public interface CacheClient {
   /**
    * 写入缓存并指定单条记录独立过期时间（覆盖 YAML 默认过期配置）。
    */
-  void put(String cacheName, String key, Object value, Duration ttl);
+  default void put(String cacheName, String key, Object value, Duration ttl) {
+    put(cacheName, key, value);
+  }
 
   /**
-   * 批量写入缓存。
+   * 批量写入缓存（适配器可重写为原生批量命令如 Redis MSET）。
    */
-  void putAll(String cacheName, Map<String, ?> entries);
+  default void putAll(String cacheName, Map<String, ?> entries) {
+    if (entries != null) {
+      entries.forEach((k, v) -> put(cacheName, k, v));
+    }
+  }
 
   void evict(String cacheName, String key);
 
   /**
-   * 批量驱逐缓存。
+   * 批量驱逐缓存（适配器可重写为原生批量命令如 Redis DEL keys）。
    */
-  void evictAll(String cacheName, Set<String> keys);
+  default void evictAll(String cacheName, Set<String> keys) {
+    if (keys != null) {
+      keys.forEach(k -> evict(cacheName, k));
+    }
+  }
 
   /**
    * 非阻塞尝试获取锁并执行任务（LOCAL 模式下为 JVM 局部锁，REMOTE/BOTH 模式下为 Redis 分布式锁）。

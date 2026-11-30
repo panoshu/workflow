@@ -30,9 +30,11 @@
 
     <retrofit-spring-boot-starter.version>4.2.1</retrofit-spring-boot-starter.version>
     <rocketmq-spring-boot-starter.version>2.3.6</rocketmq-spring-boot-starter.version>
+    <httpexchange-spring-boot-starter.version>3.5.5</httpexchange-spring-boot-starter.version>
     <fesod.version>2.1.0-incubating</fesod.version>
     <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
     <commons-io.version>2.18.0</commons-io.version>
+    <sa-token.version>1.45.0</sa-token.version>
     <jetcache.version>2.8.0.RC</jetcache.version>
     <kryo5.version>5.7.1</kryo5.version>
 
@@ -50,6 +52,8 @@
     <module>demo-app</module>
     <module>file-service</module>
     <module>annuity-process-kernel</module>
+    <module>auth-service</module>
+    <module>gateway-service</module>
   </modules>
 
   <dependencyManagement>
@@ -99,7 +103,7 @@
       <!-- 多级缓存（Caffeine local + Redis remote，Lettuce 通道，broadcastChannel 广播失效） -->
       <dependency>
         <groupId>com.alicp.jetcache</groupId>
-        <artifactId>jetcache-starter-redis-lettuce</artifactId>
+        <artifactId>jetcache-starter-redis-springdata</artifactId>
         <version>${jetcache.version}</version>
       </dependency>
       <dependency>
@@ -184,6 +188,71 @@
         <groupId>com.alpha</groupId>
         <artifactId>cache-spring-boot-starter</artifactId>
         <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>config-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>config-spring-boot-starter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>auth-sdk-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>auth-sdk-spring-boot-starter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>auth-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>auth-domain</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>auth-application</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>auth-infrastructure</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>auth-adapter</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>cn.dev33</groupId>
+        <artifactId>sa-token-spring-boot3-starter</artifactId>
+        <version>${sa-token.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>cn.dev33</groupId>
+        <artifactId>sa-token-reactor-spring-boot3-starter</artifactId>
+        <version>${sa-token.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>cn.dev33</groupId>
+        <artifactId>sa-token-redis-template</artifactId>
+        <version>${sa-token.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.github.danielliu1123</groupId>
+        <artifactId>httpexchange-spring-boot-starter</artifactId>
+        <version>${httpexchange-spring-boot-starter.version}</version>
       </dependency>
 
       <dependency>

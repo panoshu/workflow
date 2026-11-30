@@ -4,6 +4,19 @@ server:
 spring:
   application:
     name: demo-app
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: redis
+      connect-timeout: 3s
+      timeout: 3s
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:nacos}
   datasource:
     url: jdbc:mysql://127.0.0.1:3306/app?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -64,3 +77,12 @@ logging:
     rollingpolicy:
       total-size-cap: 1GB
       max-history: 30
+
+http-exchange:
+  channels:
+    - base-url: ${alpha.external.trade.base-url:http://127.0.0.1:58081}
+      clients:
+        - com.alpha.external.api.TradeQueryApi
+    - base-url: ${alpha.file.base-url:http://127.0.0.1:58085}
+      clients:
+        - com.alpha.file.api.client.FileServiceClient

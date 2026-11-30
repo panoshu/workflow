@@ -18,7 +18,7 @@
     </dependency>
     <dependency>
       <groupId>com.alicp.jetcache</groupId>
-      <artifactId>jetcache-starter-redis-lettuce</artifactId>
+      <artifactId>jetcache-starter-redis-springdata</artifactId>
     </dependency>
     <dependency>
       <groupId>com.esotericsoftware.kryo</groupId>
