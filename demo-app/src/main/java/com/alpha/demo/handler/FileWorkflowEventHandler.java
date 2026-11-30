@@ -4,6 +4,7 @@ import com.alpha.core.event.api.DomainEventHandler;
 import com.alpha.core.observability.api.BusinessIdContext;
 import com.alpha.demo.domain.ApplyId;
 import com.alpha.demo.service.FileWorkflowDemoService;
+import com.alpha.kernel.application.service.ProcessEngineService;
 import com.alpha.file.api.dto.FileDtos;
 import com.alpha.file.api.event.FileParsedIntegrationEvent;
 import com.alpha.file.api.event.FileUploadedIntegrationEvent;
@@ -32,6 +33,7 @@ public class FileWorkflowEventHandler {
 
   private final BusinessIdContext businessIdContext;
   private final ObjectProvider<FileWorkflowDemoService> fileWorkflowDemoServiceProvider;
+  private final ObjectProvider<ProcessEngineService> processEngineServiceProvider;
   private final ObjectMapper objectMapper;
   private final List<String> fileAuditTrail = new CopyOnWriteArrayList<>();
 
@@ -67,6 +69,21 @@ public class FileWorkflowEventHandler {
             event.aggregateId(), event.totalRows(), event.hasErrors(), event.errorCount(),
             event.errorReportFileId(), event.splits());
 
+        String batchId = event.bizContext() != null ? event.bizContext().get("batchId") : null;
+        ProcessEngineService engine = processEngineServiceProvider.getIfAvailable();
+        if (batchId != null && !batchId.isBlank() && engine != null && !event.hasErrors()) {
+          Map<String, Map<String, Object>> planMap = new LinkedHashMap<>();
+          List<FileParsedIntegrationEvent.SplitArtifact> sList = (event.splits() == null || event.splits().isEmpty())
+              ? List.of(new FileParsedIntegrationEvent.SplitArtifact("PLAN-ST-1", event.parsedDataFileId(), event.totalRows(), 0))
+              : event.splits();
+          for (FileParsedIntegrationEvent.SplitArtifact s : sList) {
+            planMap.put(s.splitKey(), Map.of("parsedDataFileId", s.parsedDataFileId(), "rowCount", s.rowCount()));
+          }
+          engine.startAppliesFromSplits(batchId, planMap);
+          log.info("【Kernel 自动拆单】batchId={}, splits={}", batchId, planMap.keySet());
+          fileAuditTrail.add("PARSED:" + event.aggregateId() + ":errors=0:splits=" + sList.size());
+          return;
+        }
         if (event.hasErrors()) {
           log.warn("【表单校验存在错误】请下载错误明细 Excel: errorReportFileId={} (共 {} 行错误)",
               event.errorReportFileId(), event.errorCount());

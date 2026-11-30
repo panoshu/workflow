@@ -54,6 +54,7 @@ identifier:
   scan-packages:
     - com.alpha.demo
     - com.alpha.demo.domain
+    - com.alpha.kernel.domain.model
   segment:
     enabled: true
     step: 100
