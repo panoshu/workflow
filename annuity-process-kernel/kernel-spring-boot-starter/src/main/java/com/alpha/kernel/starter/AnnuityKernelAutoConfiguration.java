@@ -1,9 +1,13 @@
 package com.alpha.kernel.starter;
 
+import com.alpha.core.config.api.ConfigClient;
 import com.alpha.kernel.application.port.OperatorContextPort;
+import com.alpha.kernel.application.port.StepUiSchemaPort;
 import com.alpha.kernel.domain.service.ProcessOrchestrationDomainService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
@@ -35,11 +39,19 @@ public class AnnuityKernelAutoConfiguration {
     };
   }
 
+  @Bean
+  @ConditionalOnBean(ConfigClient.class)
+  @ConditionalOnMissingBean(StepUiSchemaPort.class)
+  public StepUiSchemaPort configBackedStepUiSchemaPort(
+      ConfigClient configClient, ObjectMapper objectMapper) {
+    return new ConfigBackedStepUiSchemaAdapter(configClient, objectMapper);
+  }
+
   @Bean(name = "kernelFileRestClient")
   @ConditionalOnMissingBean(name = "kernelFileRestClient")
   public RestClient kernelFileRestClient(
       RestClient.Builder builder,
-      @Value("${alpha.file.base-url:http://localhost:58085}") String baseUrl) {
+      @Value("${alpha.file.base-url:http://file-service}") String baseUrl) {
     return builder.baseUrl(baseUrl).build();
   }
 }

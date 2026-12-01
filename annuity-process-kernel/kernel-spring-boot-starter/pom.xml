@@ -20,6 +20,10 @@
     </dependency>
     <dependency>
       <groupId>com.alpha</groupId>
+      <artifactId>config-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.alpha</groupId>
       <artifactId>observability-spring-boot-starter</artifactId>
     </dependency>
     <dependency>

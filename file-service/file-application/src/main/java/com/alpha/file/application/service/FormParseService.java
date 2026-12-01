@@ -1,6 +1,7 @@
 package com.alpha.file.application.service;
 
 import com.alpha.core.event.api.DomainEventPublisher;
+import com.alpha.core.exception.BusinessException;
 import com.alpha.core.exception.SystemException;
 import com.alpha.core.identifier.api.IdGenerator;
 import com.alpha.core.observability.api.WithBusinessId;
@@ -8,6 +9,7 @@ import com.alpha.file.application.port.FormParseHandler;
 import com.alpha.file.domain.exception.FileError;
 import com.alpha.file.domain.model.FileId;
 import com.alpha.file.domain.model.FileObject;
+import com.alpha.file.domain.model.FormParseTask;
 import com.alpha.file.domain.model.SplitFileInfo;
 import com.alpha.file.domain.port.FileObjectRepository;
 import com.alpha.file.domain.port.ObjectStoragePort;
@@ -20,10 +22,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * 表单流式解析应用服务：持久化解析任务状态、拆单子文件明细与父子血缘，并支持结果主动查询。
+ */
 @Service
 public class FormParseService {
 
@@ -48,12 +54,21 @@ public class FormParseService {
     this.eventPublisher = eventPublisher;
   }
 
+  public FormParseTask getParseResult(String fileId) {
+    return fileRepository.findParseTask(fileId)
+        .orElseThrow(() -> new BusinessException(FileError.FILE_NOT_FOUND).withUserDetail("parseTask:" + fileId));
+  }
+
   @Async
   @WithBusinessId(value = "#sourceFile.id()")
   @Transactional(rollbackFor = Exception.class)
   public void parseAndPublishAsync(FileObject sourceFile) {
+    String sourceId = sourceFile.id().value();
+    Instant startedAt = Instant.now();
+    fileRepository.saveParseTask(new FormParseTask(
+        sourceId, sourceFile.bizType(), "PARSING", 0, 0, 0, null, null, startedAt, null, List.of()));
     log.info("开始异步流式解析表单: sourceFileId={}, bizType={}, filename={}",
-        sourceFile.id().value(), sourceFile.bizType(), sourceFile.originalFilename());
+        sourceId, sourceFile.bizType(), sourceFile.originalFilename());
     Path workDir = null;
     try {
       workDir = Files.createTempDirectory("form-parse-");
@@ -73,7 +88,7 @@ public class FormParseService {
         FileObject derived = FileObject.createDerived(
             splitFileId, ndjsonKey, sourceFile.originalFilename() + "." + part.splitKey() + ".ndjson",
             "application/x-ndjson", size, null,
-            sourceFile.bizType(), sourceFile.bizContext(), sourceFile.uploadedBy());
+            sourceFile.bizType(), sourceFile.bizContext(), sourceFile.uploadedBy(), sourceId);
         fileRepository.save(derived);
         splitInfos.add(new SplitFileInfo(part.splitKey(), splitFileId.value(), part.rowCount(), part.errorCount()));
       }
@@ -90,31 +105,36 @@ public class FormParseService {
         FileObject errFile = FileObject.createDerived(
             errId, errKey, "校验错误_" + sourceFile.originalFilename(),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            errSize, null, sourceFile.bizType(), sourceFile.bizContext(), sourceFile.uploadedBy());
+            errSize, null, sourceFile.bizType(), sourceFile.bizContext(), sourceFile.uploadedBy(), sourceId);
         fileRepository.save(errFile);
         errorReportFileId = errId.value();
       }
+
+      String parseStatus = output.errorCount() > 0 ? "PARTIAL_FAILED" : "SUCCESS";
+      fileRepository.saveParseTask(new FormParseTask(
+          sourceId, sourceFile.bizType(), parseStatus,
+          output.totalRows(), output.errorCount(), splitInfos.size(),
+          errorReportFileId, null, startedAt, Instant.now(), splitInfos));
 
       String defaultParsedId = splitInfos.isEmpty() ? null : splitInfos.get(0).parsedDataFileId();
       sourceFile.markFormParsed(defaultParsedId, splitInfos, errorReportFileId, output.totalRows(), output.errorCount());
       eventPublisher.publishFrom(sourceFile);
 
-      log.info("表单解析完成并发布 file.form.parsed.v1 事件: sourceFileId={}, totalRows={}, errorCount={}, splitCount={}, errorReportFileId={}, splits={}",
-          sourceFile.id().value(), output.totalRows(), output.errorCount(), splitInfos.size(), errorReportFileId, splitInfos);
+      log.info("表单解析完成并落库结果: sourceFileId={}, status={}, totalRows={}, errorCount={}, splitCount={}, errorReportFileId={}",
+          sourceId, parseStatus, output.totalRows(), output.errorCount(), splitInfos.size(), errorReportFileId);
     } catch (Exception ex) {
-      log.error("表单解析失败: sourceFileId={}", sourceFile.id().value(), ex);
-      throw new SystemException(FileError.FORM_PARSE_FAILED, ex).withContext("fileId", sourceFile.id().value());
+      log.error("表单解析失败: sourceFileId={}", sourceId, ex);
+      fileRepository.saveParseTask(new FormParseTask(
+          sourceId, sourceFile.bizType(), "FAILED",
+          0, 0, 0, null, ex.getMessage(), startedAt, Instant.now(), List.of()));
+      throw new SystemException(FileError.FORM_PARSE_FAILED, ex).withContext("fileId", sourceId);
     } finally {
       if (workDir != null) {
         try (var walk = Files.walk(workDir)) {
           walk.sorted(Comparator.reverseOrder()).forEach(path -> {
-            try {
-              Files.deleteIfExists(path);
-            } catch (Exception ignored) {
-            }
+            try { Files.deleteIfExists(path); } catch (Exception ignored) {}
           });
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
       }
     }
   }

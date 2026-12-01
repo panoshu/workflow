@@ -187,7 +187,7 @@ class FileServiceIntegrationTest {
       }
     }).sheet().headRowNumber(0).doRead();
 
-    assertThat(rows.get(0).get(1)).isEqualTo("0200010001");
+    assertThat(rows.getFirst().get(1)).isEqualTo("0200010001");
     assertThat(rows).anySatisfy(r -> assertThat(r.get(1)).isEqualTo("王五"));
 
     // 验证 PDF 生成
@@ -241,7 +241,7 @@ class FileServiceIntegrationTest {
           .query(String.class)
           .list();
       assertThat(payloads).hasSize(1);
-      JsonNode node = readJson(payloads.get(0));
+      JsonNode node = readJson(payloads.getFirst());
       assertThat(node.get("totalRows").asInt()).isEqualTo(expectedTotal);
       assertThat(node.get("errorCount").asInt()).isEqualTo(expectedErrors);
       parsedIdHolder[0] = node.get("parsedDataFileId").asText();

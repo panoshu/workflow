@@ -1,0 +1,46 @@
+server:
+  port: 58088
+
+spring:
+  application:
+    name: internal-bff
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: redis
+      connect-timeout: 3s
+      timeout: 3s
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:nacos}
+
+jetcache:
+  statIntervalMinutes: 0
+  areaInCacheName: false
+  local:
+    default:
+      type: caffeine
+      keyConvertor: jackson
+  remote:
+    default:
+      type: redis.springdata
+      keyConvertor: jackson
+      broadcastChannel: annuity-cache-sync
+      valueEncoder: kryo5
+      valueDecoder: kryo5
+
+http-exchange:
+  channels:
+    - base-url: http://demo-app
+      clients:
+        - com.alpha.kernel.application.client.AnnuityProcessClient
+    - base-url: http://system-service
+      clients:
+        - com.alpha.system.api.SystemServiceClient
+    - base-url: http://file-service
+      clients:
+        - com.alpha.file.api.client.FormProfileClient

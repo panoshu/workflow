@@ -24,4 +24,10 @@ public record AuthSessionContext(
     }
     return delegatedPlanCodes != null && delegatedPlanCodes.contains(targetPlanCode);
   }
+  public String auditOperatorId() {
+    if (channel == ChannelType.BRANCH && tellerId != null && operatorId != null) {
+      return tellerId + ":" + operatorId;
+    }
+    return operatorId != null ? operatorId : loginUserId;
+  }
 }

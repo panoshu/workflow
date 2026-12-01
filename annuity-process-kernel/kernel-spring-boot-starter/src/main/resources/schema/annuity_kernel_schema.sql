@@ -47,3 +47,15 @@ CREATE TABLE IF NOT EXISTS annuity_approval_instance (
     actions_json TEXT NOT NULL,
     created_at TIMESTAMP NOT NULL
     );
+
+-- 业务流程与审批配置表（按业务服务与 biz_type 隔离管理）
+CREATE TABLE IF NOT EXISTS t_annuity_process_profile (
+  profile_key   VARCHAR(128) NOT NULL PRIMARY KEY,
+  biz_type      VARCHAR(64)  NOT NULL,
+  owner_service VARCHAR(64)  NOT NULL DEFAULT 'demo-app',
+  description   VARCHAR(256) NULL,
+  profile_json  TEXT         NOT NULL,
+  enabled       BOOLEAN      NOT NULL DEFAULT TRUE,
+  updated_at    TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  INDEX idx_kernel_profile_biz (biz_type, enabled)
+);

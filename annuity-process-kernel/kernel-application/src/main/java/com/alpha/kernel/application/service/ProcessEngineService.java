@@ -7,7 +7,9 @@ import com.alpha.core.exception.BusinessException;
 import com.alpha.core.identifier.api.IdGenerator;
 import com.alpha.core.observability.api.BusinessIdContext;
 import com.alpha.core.observability.api.WithBusinessId;
+import com.alpha.kernel.application.port.StepUiSchemaPort;
 import com.alpha.kernel.application.profile.ProcessProfile;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.alpha.kernel.domain.exception.KernelError;
 import com.alpha.kernel.domain.model.*;
 import com.alpha.kernel.domain.port.KernelPorts;
@@ -50,6 +52,12 @@ public class ProcessEngineService {
   private final ProcessProfile.Repository profileRepository;
   private final ProcessOrchestrationDomainService orchestrationDomainService;
   private final Map<String, ProcessStepHandler> handlerRegistry;
+  private StepUiSchemaPort stepUiSchemaPort;
+
+  @Autowired(required = false)
+  public void setStepUiSchemaPort(StepUiSchemaPort stepUiSchemaPort) {
+    this.stepUiSchemaPort = stepUiSchemaPort;
+  }
 
   public ProcessEngineService(
       IdGenerator idGenerator,
@@ -408,7 +416,12 @@ public class ProcessEngineService {
         order.acceptanceNo(),
         safeAttrs,
         order.trails(),
-        profile.uiSchema());
+        stepUiSchemaPort != null
+            ? stepUiSchemaPort.resolveUiSchema(
+                order.bizType(), order.currentStepCode(), order.customerCode(),
+                order.productCode(), order.planCode(), order.operationMode().toString(),
+                order.accountManagerCode(), profile.uiSchema())
+            : profile.uiSchema());
   }
 
   /**

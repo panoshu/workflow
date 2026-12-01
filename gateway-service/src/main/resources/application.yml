@@ -47,6 +47,21 @@ spring:
               predicates:
                 - Path=/public/v1/files/**,/api/v1/files/**
 
+            - id: internet-bff
+              uri: lb://internet-bff
+              predicates:
+                - Path=/api/v1/bff/internet/**
+
+            - id: system-service
+              uri: lb://system-service
+              predicates:
+                - Path=/api/v1/system/**
+
+            - id: internal-bff
+              uri: lb://internal-bff
+              predicates:
+                - Path=/api/v1/bff/internal/**
+
             - id: demo-app
               uri: lb://demo-app
               predicates:

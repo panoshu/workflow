@@ -60,6 +60,20 @@ alpha:
       topic-mappings:
         file.uploaded.v1: TOPIC_FILE_EVENTS
         file.form.parsed.v1: TOPIC_FILE_EVENTS
+  cache:
+    enabled: true
+    default-area: default
+    allow-packages:
+      - com.alpha.
+    definitions:
+      form-parse-profile:
+        area: default
+        mode: BOTH
+        expire-seconds: 3600
+        local-expire-seconds: 300
+        local-limit: 500
+        sync-local: true
+        cache-null-value: false
 
 file:
   storage:
@@ -71,3 +85,18 @@ file:
     ttl-seconds: 600
   parse:
     profiles-location: classpath*:form-profiles/*.yml
+
+jetcache:
+  statIntervalMinutes: 0
+  areaInCacheName: false
+  local:
+    default:
+      type: caffeine
+      keyConvertor: jackson
+  remote:
+    default:
+      type: redis.springdata
+      keyConvertor: jackson
+      broadcastChannel: annuity-cache-sync
+      valueEncoder: kryo5
+      valueDecoder: kryo5

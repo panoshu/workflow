@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * 文件对象聚合根：支持物理去重引用、父子派生血缘与重传版本号追溯。
+ */
 public class FileObject extends AggregateRoot<FileId> {
 
   private final String storageKey;
@@ -20,6 +23,9 @@ public class FileObject extends AggregateRoot<FileId> {
   private final String bizType;
   private final Map<String, String> bizContext;
   private final String uploadedBy;
+  private final String parentFileId;
+  private final String replacesFileId;
+  private final int versionNo;
   private final Instant createdAt;
 
   private FileObject(
@@ -33,6 +39,9 @@ public class FileObject extends AggregateRoot<FileId> {
       String bizType,
       Map<String, String> bizContext,
       String uploadedBy,
+      String parentFileId,
+      String replacesFileId,
+      int versionNo,
       Instant createdAt) {
     super(id);
     this.storageKey = Objects.requireNonNull(storageKey);
@@ -44,6 +53,9 @@ public class FileObject extends AggregateRoot<FileId> {
     this.bizType = bizType;
     this.bizContext = bizContext == null ? Map.of() : Map.copyOf(bizContext);
     this.uploadedBy = uploadedBy;
+    this.parentFileId = parentFileId;
+    this.replacesFileId = replacesFileId;
+    this.versionNo = Math.max(1, versionNo);
     this.createdAt = createdAt;
   }
 
@@ -58,10 +70,28 @@ public class FileObject extends AggregateRoot<FileId> {
       String bizType,
       Map<String, String> bizContext,
       String uploadedBy) {
+    return createUploaded(
+        id, storageKey, originalFilename, contentType, size, sha256,
+        usage, bizType, bizContext, uploadedBy, null, 1);
+  }
+
+  public static FileObject createUploaded(
+      FileId id,
+      String storageKey,
+      String originalFilename,
+      String contentType,
+      long size,
+      String sha256,
+      FileUsage usage,
+      String bizType,
+      Map<String, String> bizContext,
+      String uploadedBy,
+      String replacesFileId,
+      int versionNo) {
     Instant now = Instant.now();
     FileObject file = new FileObject(
         id, storageKey, originalFilename, contentType, size, sha256,
-        usage, bizType, bizContext, uploadedBy, now);
+        usage, bizType, bizContext, uploadedBy, null, replacesFileId, versionNo, now);
     file.registerEvent(new FileUploadedEvent(
         id.value(), now, bizType, file.bizContext, usage.name(), originalFilename, size));
     return file;
@@ -77,9 +107,23 @@ public class FileObject extends AggregateRoot<FileId> {
       String bizType,
       Map<String, String> bizContext,
       String createdBy) {
+    return createDerived(id, storageKey, filename, contentType, size, sha256, bizType, bizContext, createdBy, null);
+  }
+
+  public static FileObject createDerived(
+      FileId id,
+      String storageKey,
+      String filename,
+      String contentType,
+      long size,
+      String sha256,
+      String bizType,
+      Map<String, String> bizContext,
+      String createdBy,
+      String parentFileId) {
     return new FileObject(
         id, storageKey, filename, contentType, size, sha256,
-        FileUsage.DERIVED, bizType, bizContext, createdBy, Instant.now());
+        FileUsage.DERIVED, bizType, bizContext, createdBy, parentFileId, null, 1, Instant.now());
   }
 
   public static FileObject reconstitute(
@@ -94,9 +138,29 @@ public class FileObject extends AggregateRoot<FileId> {
       Map<String, String> bizContext,
       String uploadedBy,
       Instant createdAt) {
+    return reconstitute(
+        id, storageKey, originalFilename, contentType, size, sha256,
+        usage, bizType, bizContext, uploadedBy, null, null, 1, createdAt);
+  }
+
+  public static FileObject reconstitute(
+      FileId id,
+      String storageKey,
+      String originalFilename,
+      String contentType,
+      long size,
+      String sha256,
+      FileUsage usage,
+      String bizType,
+      Map<String, String> bizContext,
+      String uploadedBy,
+      String parentFileId,
+      String replacesFileId,
+      int versionNo,
+      Instant createdAt) {
     return new FileObject(
         id, storageKey, originalFilename, contentType, size, sha256,
-        usage, bizType, bizContext, uploadedBy, createdAt);
+        usage, bizType, bizContext, uploadedBy, parentFileId, replacesFileId, versionNo, createdAt);
   }
 
   public void markFormParsed(
@@ -111,43 +175,17 @@ public class FileObject extends AggregateRoot<FileId> {
         errorReportFileId, errorCount > 0, totalRows, errorCount));
   }
 
-  public String storageKey() {
-    return storageKey;
-  }
-
-  public String originalFilename() {
-    return originalFilename;
-  }
-
-  public String contentType() {
-    return contentType;
-  }
-
-  public long size() {
-    return size;
-  }
-
-  public String sha256() {
-    return sha256;
-  }
-
-  public FileUsage usage() {
-    return usage;
-  }
-
-  public String bizType() {
-    return bizType;
-  }
-
-  public Map<String, String> bizContext() {
-    return bizContext;
-  }
-
-  public String uploadedBy() {
-    return uploadedBy;
-  }
-
-  public Instant createdAt() {
-    return createdAt;
-  }
+  public String storageKey() { return storageKey; }
+  public String originalFilename() { return originalFilename; }
+  public String contentType() { return contentType; }
+  public long size() { return size; }
+  public String sha256() { return sha256; }
+  public FileUsage usage() { return usage; }
+  public String bizType() { return bizType; }
+  public Map<String, String> bizContext() { return bizContext; }
+  public String uploadedBy() { return uploadedBy; }
+  public String parentFileId() { return parentFileId; }
+  public String replacesFileId() { return replacesFileId; }
+  public int versionNo() { return versionNo; }
+  public Instant createdAt() { return createdAt; }
 }

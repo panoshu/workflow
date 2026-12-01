@@ -9,6 +9,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Repository;
 
 import java.io.InputStream;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -44,5 +45,9 @@ public class YamlFormParseProfileRepository {
       }
     }
     return Optional.ofNullable(profilesByKey.get(bizType + ":DEFAULT"));
+  }
+
+  public Collection<FormParseProfile> yamlProfiles() {
+    return profilesByKey.values();
   }
 }

@@ -29,6 +29,7 @@ spring:
         - classpath:schema/domain_event.sql
         - classpath:schema/t_id_generator.sql
         - classpath:schema/sys_config_schema.sql
+        - classpath:schema/annuity_kernel_schema.sql
 
 jetcache:
   statIntervalMinutes: 0
@@ -46,12 +47,23 @@ jetcache:
       valueDecoder: kryo5
 
 alpha:
+  kernel:
+    profile:
+      owned-biz-types: ANNUITY_ENROLL,ANNUITY_PAY
   cache:
     enabled: true
     default-area: default
     allow-packages:
       - com.alpha.
     definitions:
+      process-profile:
+        area: default
+        mode: BOTH
+        expire-seconds: 3600
+        local-expire-seconds: 300
+        local-limit: 500
+        sync-local: true
+        cache-null-value: false
       sys-config:
         area: default
         mode: BOTH
@@ -77,7 +89,7 @@ alpha:
     trade:
       base-url: http://localhost:58081
   file:
-    base-url: http://localhost:58085
+    base-url: http://file-service
   domain-event:
     rocketmq:
       enabled: true
@@ -126,6 +138,6 @@ http-exchange:
     - base-url: ${alpha.external.trade.base-url:http://127.0.0.1:58081}
       clients:
         - com.alpha.external.api.TradeQueryApi
-    - base-url: ${alpha.file.base-url:http://127.0.0.1:58085}
+    - base-url: ${alpha.file.base-url:http://file-service}
       clients:
         - com.alpha.file.api.client.FileServiceClient

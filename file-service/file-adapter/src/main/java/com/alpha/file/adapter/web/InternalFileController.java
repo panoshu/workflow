@@ -6,8 +6,10 @@ import com.alpha.file.api.dto.FileDtos;
 import com.alpha.file.api.dto.FileUsageDto;
 import com.alpha.file.application.service.FileTransferService;
 import com.alpha.file.application.service.FormGenerateService;
+import com.alpha.file.application.service.FormParseService;
 import com.alpha.file.domain.model.FileObject;
 import com.alpha.file.domain.model.FileUsage;
+import com.alpha.file.domain.model.FormParseTask;
 import com.alpha.file.domain.model.TransferToken;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,14 +24,17 @@ public class InternalFileController implements FileServiceClient {
 
   private final FileTransferService transferService;
   private final FormGenerateService generateService;
+  private final FormParseService parseService;
   private final long tokenTtlSeconds;
 
   public InternalFileController(
       FileTransferService transferService,
       FormGenerateService generateService,
+      FormParseService parseService,
       @Value("${file.token.ttl-seconds:600}") long tokenTtlSeconds) {
     this.transferService = transferService;
     this.generateService = generateService;
+    this.parseService = parseService;
     this.tokenTtlSeconds = tokenTtlSeconds;
   }
 
@@ -58,6 +63,26 @@ public class InternalFileController implements FileServiceClient {
     return ApiResult.success(new FileDtos.FileMetadataResponse(
         f.id().value(), f.originalFilename(), f.contentType(), f.size(), f.sha256(),
         FileUsageDto.valueOf(f.usage().name()), f.bizType(), f.bizContext(), f.createdAt()));
+  }
+
+  @Override
+  public ApiResult<FileDtos.FormParseResultResponse> getParseResult(String fileId) {
+    FormParseTask task = parseService.getParseResult(fileId);
+    return ApiResult.success(new FileDtos.FormParseResultResponse(
+        task.fileId(),
+        task.bizType(),
+        task.parseStatus(),
+        task.totalRows(),
+        task.errorCount(),
+        task.splitCount(),
+        task.errorReportFileId(),
+        task.errorMessage(),
+        task.startedAt(),
+        task.finishedAt(),
+        task.splits().stream()
+            .map(s -> new FileDtos.ParseSplitItem(
+                s.splitKey(), s.parsedDataFileId(), s.rowCount(), s.errorCount()))
+            .toList()));
   }
 
   @GetMapping(value = "/{fileId}/stream", produces = "application/x-ndjson")

@@ -52,7 +52,7 @@ public class GatewayAuthConfiguration {
     ChannelType fallback = parseChannel(defaultChannel, ChannelType.HQ);
     return new SaReactorFilter()
         .addInclude("/**")
-        .addExclude("/api/v1/auth/login", "/public/v1/files/**", "/actuator/**")
+        .addExclude("/api/v1/auth/login", "/api/v1/auth/login/resume", "/api/v1/auth/challenges/**", "/api/v1/auth/qr/**", "/public/v1/files/**", "/actuator/**")
         .setAuth(obj -> {
           if ("OPTIONS".equalsIgnoreCase(SaHolder.getRequest().getMethod())) {
             return;

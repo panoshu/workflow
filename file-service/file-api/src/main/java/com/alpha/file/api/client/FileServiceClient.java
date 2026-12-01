@@ -20,6 +20,9 @@ public interface FileServiceClient {
   @GetExchange("/{fileId}")
   ApiResult<FileDtos.FileMetadataResponse> getMetadata(@PathVariable("fileId") String fileId);
 
+  @GetExchange("/{fileId}/parse-result")
+  ApiResult<FileDtos.FormParseResultResponse> getParseResult(@PathVariable("fileId") String fileId);
+
   @PostExchange("/generate")
   ApiResult<FileDtos.FileGenerateResponse> generateFromTemplate(@RequestBody FileDtos.FileGenerateRequest request);
 }

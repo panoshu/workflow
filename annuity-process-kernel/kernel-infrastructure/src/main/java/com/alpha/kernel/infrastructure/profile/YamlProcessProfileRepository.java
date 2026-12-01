@@ -94,6 +94,10 @@ public class YamlProcessProfileRepository implements ProcessProfile.Repository {
     return v != null && !v.isBlank() && !"*".equals(v);
   }
 
+  public List<ProcessProfile> yamlProfiles() {
+    return java.util.List.copyOf(profiles);
+  }
+
   private String nullSafe(String v) {
     return v == null ? "" : v;
   }

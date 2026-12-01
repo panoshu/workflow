@@ -42,6 +42,29 @@ public final class FileDtos {
   ) {
   }
 
+  public record ParseSplitItem(
+      String splitKey,
+      String splitFileId,
+      int rowCount,
+      int errorCount
+  ) {
+  }
+
+  public record FormParseResultResponse(
+      String fileId,
+      String bizType,
+      String parseStatus,
+      int totalRows,
+      int errorCount,
+      int splitCount,
+      String errorReportFileId,
+      String errorMessage,
+      Instant startedAt,
+      Instant finishedAt,
+      List<ParseSplitItem> splits
+  ) {
+  }
+
   public record FileGenerateRequest(
       String bizType,
       Map<String, String> bizContext,

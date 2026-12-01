@@ -54,6 +54,10 @@
     <module>annuity-process-kernel</module>
     <module>auth-service</module>
     <module>gateway-service</module>
+    <module>internet-bff</module>
+    <module>internal-bff</module>
+    <module>system-api</module>
+    <module>system-service</module>
   </modules>
 
   <dependencyManagement>
@@ -288,6 +292,11 @@
       </dependency>
 
       <!-- File Service Modules & Dependencies -->
+      <dependency>
+        <groupId>com.alpha</groupId>
+        <artifactId>system-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
       <dependency>
         <groupId>com.alpha</groupId>
         <artifactId>file-api</artifactId>

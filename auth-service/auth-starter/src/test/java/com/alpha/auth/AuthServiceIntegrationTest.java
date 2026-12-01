@@ -128,6 +128,60 @@ class AuthServiceIntegrationTest {
         .andExpect(jsonPath("$.data.allowed").value(false));
   }
 
+  @Test
+  void shouldSupportEnterpriseUkeyMobileAndCheckpointsAndAuditLogs() throws Exception {
+    // 1. 企业 UKEY + 经办人手机号登录（u-op-1 绑定 13800138000 与企业 000234）
+    mockMvc.perform(post("/api/v1/auth/login")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"channel\":\"INTERNET\",\"loginMode\":\"ENTERPRISE_UKEY_MOBILE\",\"mobile\":\"13800138000\",\"ukeySignature\":\"ENT-UKEY:000234\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("SUCCESS"))
+        .andExpect(jsonPath("$.data.tokenValue").isNotEmpty());
+
+    // 2. 新客户未签协议 -> 触发 SIGN_AGREEMENT 挂起 -> 签署后 resume 放行
+    mockMvc.perform(post("/api/v1/auth/customers/open-channel")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"customerCode\":\"000999\",\"internetEnabled\":true,\"branchEnabled\":true,\"allowedLoginModes\":[\"SMS_PWD\"]}"))
+        .andExpect(status().isOk());
+    mockMvc.perform(post("/api/v1/auth/plans")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"planCode\":\"PLAN-999\",\"planName\":\"新客户计划\",\"customerCode\":\"000999\",\"productCode\":\"PROD-1\",\"operationMode\":\"SINGLE_TRUSTEE\",\"accountManagerCode\":\"ABC\"}"))
+        .andExpect(status().isOk());
+    mockMvc.perform(post("/api/v1/auth/operators")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"username\":\"op999\",\"password\":\"123456\",\"customerCode\":\"000999\",\"mobile\":\"13900139999\",\"planCodes\":[\"PLAN-999\"],\"roleCode\":\"ROLE_OP\"}"))
+        .andExpect(status().isOk());
+
+    MvcResult chalRes = mockMvc.perform(post("/api/v1/auth/login")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"channel\":\"INTERNET\",\"username\":\"op999\",\"password\":\"123456\",\"smsCode\":\"123456\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("CHALLENGE_REQUIRED"))
+        .andExpect(jsonPath("$.data.challengeType").value("SIGN_AGREEMENT"))
+        .andReturn();
+    String preAuthToken = readData(chalRes).get("preAuthToken").asText();
+
+    mockMvc.perform(post("/api/v1/auth/challenges/agreement/sign")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"preAuthToken\":\"" + preAuthToken + "\",\"agreementVersion\":\"v1.0\"}"))
+        .andExpect(status().isOk());
+
+    mockMvc.perform(post("/api/v1/auth/login/resume")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"preAuthToken\":\"" + preAuthToken + "\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.status").value("SUCCESS"))
+        .andExpect(jsonPath("$.data.activePlanCode").value("PLAN-999"));
+
+    // 3. 验证登录流水与变更流水均已落库可查
+    mockMvc.perform(get("/api/v1/auth/audit/logins").param("limit", "10"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data").isArray());
+    mockMvc.perform(get("/api/v1/auth/audit/changes").param("limit", "10"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data").isArray());
+  }
+
   private JsonNode readData(MvcResult res) throws Exception {
     return objectMapper.readTree(res.getResponse().getContentAsString()).get("data");
   }

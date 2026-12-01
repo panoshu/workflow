@@ -3,6 +3,13 @@ spring:
     nacos:
       discovery:
         enabled: false
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: redis
+      connect-timeout: 3s
+      timeout: 3s
   datasource:
     url: jdbc:h2:mem:demo_app_db;MODE=MySQL;DB_CLOSE_DELAY=-1
     driver-class-name: org.h2.Driver
@@ -14,6 +21,8 @@ spring:
       schema-locations:
         - classpath:schema/domain_event.sql
         - classpath:schema/t_id_generator.sql
+        - classpath:schema/sys_config_schema.sql
+        - classpath:schema/annuity_kernel_schema.sql
 
 alpha:
   domain-event:

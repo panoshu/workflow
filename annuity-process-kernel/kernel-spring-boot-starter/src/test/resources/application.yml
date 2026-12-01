@@ -10,6 +10,13 @@ spring:
       schema-locations:
         - classpath:schema/domain_event.sql
         - classpath:schema/annuity_kernel_schema.sql
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: redis
+      connect-timeout: 3s
+      timeout: 3s
 
 identifier:
   scan-packages:
@@ -21,19 +28,30 @@ alpha:
       enabled: false
   cache:
     enabled: true
+    default-area: default
+    allow-packages:
+      - com.alpha.
+    definitions:
+      process-profile:
+        area: default
+        mode: BOTH
+        expire-seconds: 3600
+        local-expire-seconds: 300
+        local-limit: 500
+        sync-local: true
+        cache-null-value: false
 
 jetcache:
-  statIntervalMinutes: 0 # 开发期关闭统计输出，生产环境建议设为 15
-  areaInCacheName: false # JetCache 2.7+ 默认 false，避免 key 前缀重复拼接 default:
+  statIntervalMinutes: 0
+  areaInCacheName: false
   local:
     default:
       type: caffeine
-      keyConvertor: fastjson
+      keyConvertor: jackson
   remote:
     default:
-      type: redis.lettuce
-      keyConvertor: fastjson
-      broadcastChannel: annuity-cache-sync # 开启 sync-local: true 时用于多实例失效广播
+      type: redis.springdata
+      keyConvertor: jackson
+      broadcastChannel: annuity-cache-sync
       valueEncoder: kryo5
       valueDecoder: kryo5
-      uri: redis://127.0.0.1:6379

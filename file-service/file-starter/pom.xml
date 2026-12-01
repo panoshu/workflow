@@ -72,5 +72,6 @@
       <groupId>com.alibaba.cloud</groupId>
       <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
     </dependency>
+    <dependency><groupId>com.alpha</groupId><artifactId>cache-spring-boot-starter</artifactId></dependency>
   </dependencies>
 </project>

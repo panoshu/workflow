@@ -1,0 +1,74 @@
+server:
+  port: 58089
+
+spring:
+  application:
+    name: system-service
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/app?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: app
+    password: app
+  sql:
+    init:
+      mode: always
+      schema-locations:
+        - classpath:schema/sys_config_schema.sql
+        - classpath:schema/system_service_schema.sql
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password: redis
+      connect-timeout: 3s
+      timeout: 3s
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        username: ${NACOS_USERNAME:nacos}
+        password: ${NACOS_PASSWORD:nacos}
+
+jetcache:
+  statIntervalMinutes: 0
+  areaInCacheName: false
+  local:
+    default:
+      type: caffeine
+      keyConvertor: jackson
+  remote:
+    default:
+      type: redis.springdata
+      keyConvertor: jackson
+      broadcastChannel: annuity-cache-sync
+      valueEncoder: kryo5
+      valueDecoder: kryo5
+
+alpha:
+  cache:
+    enabled: true
+    default-area: default
+    allow-packages:
+      - com.alpha.
+    definitions:
+      sys-config:
+        area: default
+        mode: BOTH
+        expire-seconds: 300
+        local-expire-seconds: 60
+        local-limit: 1000
+        sync-local: true
+        cache-null-value: true
+      sys-dict:
+        area: default
+        mode: BOTH
+        expire-seconds: 300
+        local-expire-seconds: 60
+        local-limit: 1000
+        sync-local: true
+        cache-null-value: true
+
+rocketmq:
+  name-server: 127.0.0.1:9876
+  consumer:
+    group: system-service-consumer
