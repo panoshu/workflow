@@ -17,6 +17,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.server.reactive.ServerHttpResponse;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -60,8 +63,10 @@ public class GatewayAuthConfiguration {
           });
         })
         .setError(e -> {
-          SaHolder.getResponse().setStatus(401);
-          SaHolder.getResponse().setHeader("Content-Type", "application/json;charset=UTF-8");
+          if (SaHolder.getResponse().getSource() instanceof ServerHttpResponse resp) {
+            resp.setStatusCode(HttpStatusCode.valueOf(401));
+            resp.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+          }
           return toJson(objectMapper, ApiResult.failure(WebError.UNAUTHORIZED, "网关认证失败: " + e.getMessage()));
         });
   }

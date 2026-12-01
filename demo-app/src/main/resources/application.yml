@@ -28,8 +28,51 @@ spring:
       schema-locations:
         - classpath:schema/domain_event.sql
         - classpath:schema/t_id_generator.sql
+        - classpath:schema/sys_config_schema.sql
+
+jetcache:
+  statIntervalMinutes: 0
+  areaInCacheName: false
+  local:
+    default:
+      type: caffeine
+      keyConvertor: jackson
+  remote:
+    default:
+      type: redis.springdata
+      keyConvertor: jackson
+      broadcastChannel: annuity-cache-sync
+      valueEncoder: kryo5
+      valueDecoder: kryo5
 
 alpha:
+  cache:
+    enabled: true
+    default-area: default
+    allow-packages:
+      - com.alpha.
+    definitions:
+      sys-config:
+        area: default
+        mode: BOTH
+        expire-seconds: 300
+        local-expire-seconds: 60
+        local-limit: 1000
+        sync-local: true
+        cache-null-value: true
+      sys-dict:
+        area: default
+        mode: BOTH
+        expire-seconds: 300
+        local-expire-seconds: 60
+        local-limit: 1000
+        sync-local: true
+        cache-null-value: true
+      replay-nonce:
+        area: default
+        mode: REMOTE
+        expire-seconds: 300
+        cache-null-value: false
   external:
     trade:
       base-url: http://localhost:58081
@@ -48,7 +91,6 @@ rocketmq:
     group: demo-app-producer
   consumer:
     group: demo-app-consumer
-
 
 identifier:
   scan-packages:
