@@ -7,13 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * 基于 core/config（ConfigClient + JetCache 多级缓存）的动态步骤 UI 字段与文案解析器。
@@ -32,73 +26,6 @@ public class ConfigBackedStepUiSchemaAdapter implements StepUiSchemaPort {
   public ConfigBackedStepUiSchemaAdapter(ConfigClient configClient, ObjectMapper objectMapper) {
     this.configClient = configClient;
     this.objectMapper = objectMapper;
-  }
-
-  @Override
-  public Map<String, Object> resolveUiSchema(
-      String bizType,
-      String stepCode,
-      String customerCode,
-      String productCode,
-      String planCode,
-      String operationMode,
-      String accountManagerCode,
-      Map<String, Object> baseUiSchema) {
-    Map<String, Object> merged = new LinkedHashMap<>();
-    if (baseUiSchema != null) {
-      deepMerge(merged, baseUiSchema);
-    }
-
-    List<Map<String, Object>> rules = new ArrayList<>();
-    loadRules(PREFIX + "DEFAULT." + stepCode).ifPresent(rules::addAll);
-    if (bizType != null && !bizType.isBlank()) {
-      loadRules(PREFIX + bizType + "." + stepCode).ifPresent(rules::addAll);
-    }
-
-    record MatchedRule(int weight, int order, Map<String, Object> body) {}
-    List<MatchedRule> matched = new ArrayList<>();
-    for (int i = 0; i < rules.size(); i++) {
-      Map<String, Object> rule = rules.get(i);
-      int weight = computeWeight(rule, customerCode, productCode, planCode, operationMode, accountManagerCode);
-      if (weight >= 0) {
-        Map<String, Object> clean = new LinkedHashMap<>(rule);
-        clean.remove("customerCode");
-        clean.remove("productCode");
-        clean.remove("planCode");
-        clean.remove("operationMode");
-        clean.remove("accountManagerCode");
-        matched.add(new MatchedRule(weight, i, clean));
-      }
-    }
-
-    matched.sort(Comparator.comparingInt(MatchedRule::weight).thenComparingInt(MatchedRule::order));
-    for (MatchedRule mr : matched) {
-      deepMerge(merged, mr.body());
-    }
-
-    Map<String, String> vars = new HashMap<>();
-    vars.put("bizType", safe(bizType));
-    vars.put("stepCode", safe(stepCode));
-    vars.put("customerCode", safe(customerCode));
-    vars.put("productCode", safe(productCode));
-    vars.put("planCode", safe(planCode));
-    vars.put("operationMode", safe(operationMode));
-    vars.put("accountManagerCode", safe(accountManagerCode));
-
-    @SuppressWarnings("unchecked")
-    Map<String, Object> rendered = (Map<String, Object>) interpolate(merged, vars);
-    return rendered;
-  }
-
-  private Optional<List<Map<String, Object>>> loadRules(String key) {
-    return configClient.getString(key).flatMap(json -> {
-      try {
-        return Optional.of(objectMapper.readValue(json, new TypeReference<>() {}));
-      } catch (Exception ex) {
-        log.warn("解析步骤 UI 配置规则失败, key={}", key, ex);
-        return Optional.empty();
-      }
-    });
   }
 
   private static int computeWeight(
@@ -171,5 +98,74 @@ public class ConfigBackedStepUiSchemaAdapter implements StepUiSchemaPort {
 
   private static String safe(String val) {
     return val == null ? "" : val;
+  }
+
+  @Override
+  public Map<String, Object> resolveUiSchema(
+      String bizType,
+      String stepCode,
+      String customerCode,
+      String productCode,
+      String planCode,
+      String operationMode,
+      String accountManagerCode,
+      Map<String, Object> baseUiSchema) {
+    Map<String, Object> merged = new LinkedHashMap<>();
+    if (baseUiSchema != null) {
+      deepMerge(merged, baseUiSchema);
+    }
+
+    List<Map<String, Object>> rules = new ArrayList<>();
+    loadRules(PREFIX + "DEFAULT." + stepCode).ifPresent(rules::addAll);
+    if (bizType != null && !bizType.isBlank()) {
+      loadRules(PREFIX + bizType + "." + stepCode).ifPresent(rules::addAll);
+    }
+
+    record MatchedRule(int weight, int order, Map<String, Object> body) {
+    }
+    List<MatchedRule> matched = new ArrayList<>();
+    for (int i = 0; i < rules.size(); i++) {
+      Map<String, Object> rule = rules.get(i);
+      int weight = computeWeight(rule, customerCode, productCode, planCode, operationMode, accountManagerCode);
+      if (weight >= 0) {
+        Map<String, Object> clean = new LinkedHashMap<>(rule);
+        clean.remove("customerCode");
+        clean.remove("productCode");
+        clean.remove("planCode");
+        clean.remove("operationMode");
+        clean.remove("accountManagerCode");
+        matched.add(new MatchedRule(weight, i, clean));
+      }
+    }
+
+    matched.sort(Comparator.comparingInt(MatchedRule::weight).thenComparingInt(MatchedRule::order));
+    for (MatchedRule mr : matched) {
+      deepMerge(merged, mr.body());
+    }
+
+    Map<String, String> vars = new HashMap<>();
+    vars.put("bizType", safe(bizType));
+    vars.put("stepCode", safe(stepCode));
+    vars.put("customerCode", safe(customerCode));
+    vars.put("productCode", safe(productCode));
+    vars.put("planCode", safe(planCode));
+    vars.put("operationMode", safe(operationMode));
+    vars.put("accountManagerCode", safe(accountManagerCode));
+
+    @SuppressWarnings("unchecked")
+    Map<String, Object> rendered = (Map<String, Object>) interpolate(merged, vars);
+    return rendered;
+  }
+
+  private Optional<List<Map<String, Object>>> loadRules(String key) {
+    return configClient.getString(key).flatMap(json -> {
+      try {
+        return Optional.of(objectMapper.readValue(json, new TypeReference<>() {
+        }));
+      } catch (Exception ex) {
+        log.warn("解析步骤 UI 配置规则失败, key={}", key, ex);
+        return Optional.empty();
+      }
+    });
   }
 }

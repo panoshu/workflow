@@ -38,6 +38,25 @@ public class InternetBffController {
     this.systemClient = systemClient;
   }
 
+  private static String maskUser(String id) {
+    if (id == null || id.length() <= 3) return "***";
+    return id.substring(0, 2) + "***" + id.substring(id.length() - 1);
+  }
+
+  private static ErrorDefinition err(String code, String msg) {
+    return new ErrorDefinition() {
+      @Override
+      public String code() {
+        return code;
+      }
+
+      @Override
+      public String message() {
+        return msg;
+      }
+    };
+  }
+
   @GetMapping("/workspace/summary")
   public ApiResult<Map<String, Object>> workspaceSummary() {
     AuthSessionContext ctx = authContext.requireAuthenticated();
@@ -88,17 +107,5 @@ public class InternetBffController {
     view.put("timeline", timelineResp != null && timelineResp.isSuccess() ? timelineResp.data() : List.of());
     view.put("channelView", "INTERNET_SELF_SERVICE");
     return ApiResult.success(view);
-  }
-
-  private static String maskUser(String id) {
-    if (id == null || id.length() <= 3) return "***";
-    return id.substring(0, 2) + "***" + id.substring(id.length() - 1);
-  }
-
-  private static ErrorDefinition err(String code, String msg) {
-    return new ErrorDefinition() {
-      @Override public String code() { return code; }
-      @Override public String message() { return msg; }
-    };
   }
 }

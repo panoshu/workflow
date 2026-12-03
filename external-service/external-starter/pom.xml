@@ -17,6 +17,10 @@
       <artifactId>external-adapter</artifactId>
     </dependency>
     <dependency>
+      <groupId>com.alpha</groupId>
+      <artifactId>external-infrastructure</artifactId>
+    </dependency>
+    <dependency>
       <groupId>com.alpha.external</groupId>
       <artifactId>annuity-trade</artifactId>
     </dependency>

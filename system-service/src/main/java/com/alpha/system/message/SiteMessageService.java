@@ -31,21 +31,21 @@ public class SiteMessageService {
 
   public SystemDtos.MessageInboxResponse inbox(String userId, String channel) {
     Long unread = jdbc.sql("""
-        SELECT COUNT(*) FROM sys_site_message
-        WHERE recipient_user_id = :uid AND (channel = :ch OR channel = 'ALL') AND is_read = FALSE
-        """)
+            SELECT COUNT(*) FROM sys_site_message
+            WHERE recipient_user_id = :uid AND (channel = :ch OR channel = 'ALL') AND is_read = FALSE
+            """)
         .param("uid", userId)
         .param("ch", channel)
         .query(Long.class)
         .single();
 
     List<SystemDtos.SiteMessageView> items = jdbc.sql("""
-        SELECT message_id, recipient_user_id, channel, category, title, content, biz_ref_id, is_read, created_at, read_at
-        FROM sys_site_message
-        WHERE recipient_user_id = :uid AND (channel = :ch OR channel = 'ALL')
-        ORDER BY created_at DESC
-        LIMIT 50
-        """)
+            SELECT message_id, recipient_user_id, channel, category, title, content, biz_ref_id, is_read, created_at, read_at
+            FROM sys_site_message
+            WHERE recipient_user_id = :uid AND (channel = :ch OR channel = 'ALL')
+            ORDER BY created_at DESC
+            LIMIT 50
+            """)
         .param("uid", userId)
         .param("ch", channel)
         .query((rs, n) -> {
@@ -68,10 +68,10 @@ public class SiteMessageService {
 
   public void markRead(String messageId, String userId) {
     jdbc.sql("""
-        UPDATE sys_site_message
-        SET is_read = TRUE, read_at = :ts
-        WHERE message_id = :mid AND recipient_user_id = :uid
-        """)
+            UPDATE sys_site_message
+            SET is_read = TRUE, read_at = :ts
+            WHERE message_id = :mid AND recipient_user_id = :uid
+            """)
         .param("ts", Timestamp.from(Instant.now()))
         .param("mid", messageId)
         .param("uid", userId)
@@ -81,10 +81,10 @@ public class SiteMessageService {
   public String send(SystemDtos.SendMessageRequest req) {
     String id = "MSG-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     jdbc.sql("""
-        INSERT INTO sys_site_message
-          (message_id, recipient_user_id, channel, category, title, content, biz_ref_id, is_read)
-        VALUES (:id, :uid, :ch, :cat, :t, :c, :ref, FALSE)
-        """)
+            INSERT INTO sys_site_message
+              (message_id, recipient_user_id, channel, category, title, content, biz_ref_id, is_read)
+            VALUES (:id, :uid, :ch, :cat, :t, :c, :ref, FALSE)
+            """)
         .param("id", id)
         .param("uid", req.recipientUserId())
         .param("ch", req.channel() != null ? req.channel() : "ALL")
@@ -97,7 +97,9 @@ public class SiteMessageService {
     return id;
   }
 
-  /** 通过策略链将外部领域事件翻译为站内信 */
+  /**
+   * 通过策略链将外部领域事件翻译为站内信
+   */
   public void onDomainEvent(String eventType, JsonNode payload) {
     for (SiteMessageEventTranslator translator : translators) {
       if (translator.supports(eventType)) {

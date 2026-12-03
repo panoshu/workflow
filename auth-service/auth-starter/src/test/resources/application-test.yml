@@ -20,3 +20,8 @@ spring:
     nacos:
       discovery:
         enabled: false
+
+alpha:
+  auth:
+    remote-verify-code:
+      enabled: false

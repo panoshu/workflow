@@ -7,7 +7,8 @@ import com.alpha.system.api.SystemDtos;
  */
 public interface NoticeTargetMatcher {
 
-  record NoticeContext(String userId, String channel, String operationMode, String planCode) {}
-
   boolean matches(SystemDtos.NoticeView notice, NoticeContext context);
+
+  record NoticeContext(String userId, String channel, String operationMode, String planCode) {
+  }
 }

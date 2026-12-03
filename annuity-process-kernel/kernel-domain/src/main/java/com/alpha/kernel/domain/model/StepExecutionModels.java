@@ -8,21 +8,32 @@ import java.util.Map;
  * 步骤编排引擎核心值对象与轨迹实体集合。
  */
 public final class StepExecutionModels {
-  private StepExecutionModels() {}
+  private StepExecutionModels() {
+  }
 
   /**
    * 受理单宏观生命周期状态（与具体步骤解耦）
    */
   public enum OrderLifecycleStatus {
-    /** 引擎自动推进中 */
+    /**
+     * 引擎自动推进中
+     */
     RUNNING,
-    /** 挂起等待前端人工操作（拉取快照后渲染对应交互） */
+    /**
+     * 挂起等待前端人工操作（拉取快照后渲染对应交互）
+     */
     WAITING_HUMAN,
-    /** 挂起等待异步事件唤醒（如后台解析或外部核心办理） */
+    /**
+     * 挂起等待异步事件唤醒（如后台解析或外部核心办理）
+     */
     WAITING_ASYNC,
-    /** 全流程正常办结 */
+    /**
+     * 全流程正常办结
+     */
     COMPLETED,
-    /** 已驳回或终止 */
+    /**
+     * 已驳回或终止
+     */
     REJECTED;
 
     public boolean isTerminal() {
@@ -61,5 +72,6 @@ public final class StepExecutionModels {
       String toStatus,
       String actorId,
       String detail,
-      Instant occurredAt) {}
+      Instant occurredAt) {
+  }
 }

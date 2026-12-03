@@ -3,17 +3,13 @@ package com.alpha.auth.adapter.web;
 import com.alpha.auth.api.dto.AuthDtos;
 import com.alpha.auth.application.service.AuthApplicationService;
 import com.alpha.core.auth.api.AuthContextAccessor;
+import com.alpha.core.auth.api.AuthSessionContext;
 import com.alpha.core.auth.api.ChannelType;
+import com.alpha.core.auth.api.CheckPermission;
+import com.alpha.core.exception.BusinessException;
 import com.alpha.core.web.api.ApiResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import com.alpha.core.web.api.WebError;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -87,48 +83,62 @@ public class AuthController {
 
   // ==================== 3. 客户、计划、用户、角色权限管理 ====================
 
+  @CheckPermission("SYS:CUSTOMER:OPEN")
   @PostMapping("/customers/open-channel")
   public ApiResult<Void> openChannel(@RequestBody AuthDtos.OpenCustomerChannelRequest req) {
+    requireHqAdmin();
     authService.openCustomerChannel(req);
     return ApiResult.success(null);
   }
 
+  @CheckPermission("SYS:CUSTOMER:OPEN")
   @PostMapping("/plans")
   public ApiResult<AuthDtos.PlanOption> createPlan(@RequestBody AuthDtos.CreatePlanRequest req) {
+    requireHqAdmin();
     return ApiResult.success(authService.createPlan(req));
   }
 
+  @CheckPermission("SYS:CUSTOMER:OPEN")
   @PostMapping("/operators")
   public ApiResult<AuthDtos.CreateOperatorResponse> createOperator(@RequestBody AuthDtos.CreateOperatorRequest req) {
+    requireHqAdmin();
     return ApiResult.success(authService.createOperator(req));
   }
 
+  @CheckPermission("SYS:CUSTOMER:OPEN")
   @PutMapping("/users/{userId}/status")
   public ApiResult<Void> updateUserStatus(
       @PathVariable String userId,
       @RequestBody AuthDtos.UserStatusUpdateRequest req) {
+    requireHqAdmin();
     authService.updateUserStatus(userId, req);
     return ApiResult.success(null);
   }
 
+  @CheckPermission("SYS:CUSTOMER:OPEN")
   @PutMapping("/users/{userId}/roles")
   public ApiResult<Void> replaceUserRoles(
       @PathVariable String userId,
       @RequestBody AuthDtos.GrantUserRoleRequest req) {
+    requireHqAdmin();
     authService.replaceUserPlanRoles(userId, req);
     return ApiResult.success(null);
   }
 
+  @CheckPermission("SYS:CUSTOMER:OPEN")
   @PutMapping("/roles/{roleCode}/permissions")
   public ApiResult<Void> replaceRolePermissions(
       @PathVariable String roleCode,
       @RequestBody AuthDtos.RolePermissionUpdateRequest req) {
+    requireHqAdmin();
     authService.replaceRolePermissions(roleCode, req);
     return ApiResult.success(null);
   }
 
+  @CheckPermission("SYS:CUSTOMER:OPEN")
   @PostMapping("/delegations")
   public ApiResult<String> grantDelegation(@RequestBody AuthDtos.GrantDelegationRequest req) {
+    requireHqAdmin();
     return ApiResult.success(authService.grantDelegation(req));
   }
 
@@ -140,16 +150,27 @@ public class AuthController {
 
   // ==================== 4. 登录轨迹与变更历史流水查询 ====================
 
+  @CheckPermission("SYS:AUDIT:VIEW")
   @GetMapping("/audit/logins")
   public ApiResult<List<AuthDtos.LoginLogView>> listLoginLogs(
       @RequestParam(value = "limit", defaultValue = "50") int limit) {
+    requireHqAdmin();
     return ApiResult.success(authService.listLoginLogs(limit));
   }
 
+  @CheckPermission("SYS:AUDIT:VIEW")
   @GetMapping("/audit/changes")
   public ApiResult<List<AuthDtos.ChangeAuditLogView>> listChangeAudits(
       @RequestParam(value = "targetType", required = false) String targetType,
       @RequestParam(value = "limit", defaultValue = "50") int limit) {
+    requireHqAdmin();
     return ApiResult.success(authService.listChangeAudits(targetType, limit));
+  }
+
+  private void requireHqAdmin() {
+    AuthSessionContext ctx = authContext.requireAuthenticated();
+    if (ctx.channel() != ChannelType.HQ) {
+      throw new BusinessException(WebError.FORBIDDEN).withContext("reason", "仅总部运营(HQ)渠道允许执行管理与审计操作");
+    }
   }
 }

@@ -52,7 +52,9 @@ public class FesodStreamingFormParser implements FormParseHandler {
     return parseWithProfile(profile, excelStream, workDir);
   }
 
-  /** 按指定配置直接执行流式解析（支持配置管理端的表单试跑校验） */
+  /**
+   * 按指定配置直接执行流式解析（支持配置管理端的表单试跑校验）
+   */
   public ParseOutput parseWithProfile(FormParseProfile profile, InputStream excelStream, Path workDir) {
 
     // 复制一份临时文件以便在存在校验错误时基于原 Excel 追加错误列

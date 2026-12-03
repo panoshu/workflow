@@ -138,6 +138,19 @@ http-exchange:
     - base-url: ${alpha.external.trade.base-url:http://127.0.0.1:58081}
       clients:
         - com.alpha.external.api.TradeQueryApi
+        - com.alpha.external.api.ExternalOrgHierarchyApi
     - base-url: ${alpha.file.base-url:http://file-service}
       clients:
         - com.alpha.file.api.client.FileServiceClient
+
+alpha.captcha:
+  enabled: true
+  scenes:
+    FILE_DOWNLOAD:
+      enabled: true
+      default-type: IMAGE_NUMBER
+      trigger-mode: ALWAYS
+    FILE_UPLOAD:
+      enabled: false
+      default-type: SLIDER_PUZZLE
+      trigger-mode: ALWAYS

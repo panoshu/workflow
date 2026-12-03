@@ -10,17 +10,17 @@ import org.springframework.stereotype.Component;
 @Component
 public class ChannelAndPlanNoticeMatcher implements NoticeTargetMatcher {
 
-  @Override
-  public boolean matches(SystemDtos.NoticeView n, NoticeContext ctx) {
-    if (!matchWildcard(n.targetChannel(), ctx.channel())) return false;
-    if (!matchWildcard(n.targetOperationMode(), ctx.operationMode())) return false;
-    return matchWildcard(n.targetPlanCode(), ctx.planCode());
-  }
-
   private static boolean matchWildcard(String target, String actual) {
     if (target == null || target.isBlank() || "ALL".equalsIgnoreCase(target)) {
       return true;
     }
     return actual != null && target.equalsIgnoreCase(actual);
+  }
+
+  @Override
+  public boolean matches(SystemDtos.NoticeView n, NoticeContext ctx) {
+    if (!matchWildcard(n.targetChannel(), ctx.channel())) return false;
+    if (!matchWildcard(n.targetOperationMode(), ctx.operationMode())) return false;
+    return matchWildcard(n.targetPlanCode(), ctx.planCode());
   }
 }

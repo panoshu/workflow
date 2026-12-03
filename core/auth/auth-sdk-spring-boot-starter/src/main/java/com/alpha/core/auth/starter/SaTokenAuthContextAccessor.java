@@ -12,6 +12,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
 
 public class SaTokenAuthContextAccessor implements AuthContextAccessor {
@@ -22,6 +23,40 @@ public class SaTokenAuthContextAccessor implements AuthContextAccessor {
 
   public SaTokenAuthContextAccessor(StpChannelManager channelManager) {
     this.channelManager = channelManager;
+  }
+
+  /**
+   * 支持精确匹配与 BIZ:* / * 通配符匹配
+   */
+  static boolean matchesAnyPermission(Collection<?> grantedPerms, String required) {
+    for (Object item : grantedPerms) {
+      if (item == null) continue;
+      String g = String.valueOf(item);
+      if ("*".equals(g) || "*:*".equals(g) || g.equals(required)) {
+        return true;
+      }
+      if (g.endsWith(":*")) {
+        String prefix = g.substring(0, g.length() - 1);
+        if (required.startsWith(prefix)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static ErrorDefinition simpleErr(String code, String msg) {
+    return new ErrorDefinition() {
+      @Override
+      public String code() {
+        return code;
+      }
+
+      @Override
+      public String message() {
+        return msg;
+      }
+    };
   }
 
   @Override
@@ -37,7 +72,6 @@ public class SaTokenAuthContextAccessor implements AuthContextAccessor {
     SaSession tokenSession = logic.getTokenSession();
     AuthSessionContext ctx = (AuthSessionContext) tokenSession.get(StpChannelManager.SESSION_KEY_CONTEXT);
     if (ctx != null && ctx.secondaryExpiresAt() != null && ctx.secondaryExpiresAt().isBefore(Instant.now())) {
-      // 网点二次登录超时自动清理
       AuthSessionContext cleared = new AuthSessionContext(
           ctx.channel(), ctx.loginUserId(), null, ctx.tellerId(), null, null, null);
       tokenSession.set(StpChannelManager.SESSION_KEY_CONTEXT, cleared);
@@ -48,23 +82,38 @@ public class SaTokenAuthContextAccessor implements AuthContextAccessor {
 
   @Override
   public AuthSessionContext requireAuthenticated() {
-    return current().orElseThrow(() -> new BusinessException(simpleErr("AUTH_401", "未登录或会话已过期")));
+    return current().orElseThrow(() -> new BusinessException(simpleErr("WEB.0002", "未登录或会话已过期")));
   }
 
   @Override
   public boolean hasPermission(String permissionCode) {
+    if (permissionCode == null || permissionCode.isBlank()) {
+      return true;
+    }
     ChannelType channel = resolveChannel();
-    if (channel == null) return false;
-    return channelManager.logic(channel).hasPermission(permissionCode);
+    if (channel == null) {
+      return false;
+    }
+    StpLogic logic = channelManager.logic(channel);
+    if (!logic.isLogin()) {
+      return false;
+    }
+    Object raw = logic.getTokenSession().get(StpChannelManager.SESSION_KEY_PERMISSIONS);
+    if (raw instanceof Collection<?> perms) {
+      return matchesAnyPermission(perms, permissionCode);
+    }
+    return logic.hasPermission(permissionCode);
   }
 
   @Override
   public void checkPermission(String permissionCode) {
     ChannelType channel = resolveChannel();
-    if (channel == null) {
-      throw new BusinessException(simpleErr("AUTH_401", "未识别的渠道会话"));
+    if (channel == null || !channelManager.logic(channel).isLogin()) {
+      throw new BusinessException(simpleErr("WEB.0002", "未识别或已过期的渠道会话"));
     }
-    channelManager.logic(channel).checkPermission(permissionCode);
+    if (!hasPermission(permissionCode)) {
+      throw new BusinessException(simpleErr("WEB.0003", "缺少操作权限: " + permissionCode));
+    }
   }
 
   @Override
@@ -90,12 +139,5 @@ public class SaTokenAuthContextAccessor implements AuthContextAccessor {
       }
     }
     return null;
-  }
-
-  private static ErrorDefinition simpleErr(String code, String msg) {
-    return new ErrorDefinition() {
-      @Override public String code() { return code; }
-      @Override public String message() { return msg; }
-    };
   }
 }

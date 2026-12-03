@@ -3,16 +3,37 @@
          xmlns="http://maven.apache.org/POM/4.0.0"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <parent><groupId>com.alpha</groupId><artifactId>auth-service</artifactId><version>1.0-SNAPSHOT</version></parent>
+  <parent>
+    <groupId>com.alpha</groupId>
+    <artifactId>auth-service</artifactId>
+    <version>1.0-SNAPSHOT</version>
+  </parent>
   <artifactId>auth-application</artifactId>
   <dependencies>
-    <dependency><groupId>com.alpha</groupId><artifactId>auth-api</artifactId></dependency>
-    <dependency><groupId>com.alpha</groupId><artifactId>auth-domain</artifactId></dependency>
-    <dependency><groupId>com.alpha</groupId><artifactId>auth-sdk-spring-boot-starter</artifactId></dependency>
-    <dependency><groupId>com.alpha</groupId><artifactId>cache-api</artifactId></dependency>
+    <dependency>
+      <groupId>com.alpha</groupId>
+      <artifactId>auth-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.alpha</groupId>
+      <artifactId>auth-domain</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.alpha</groupId>
+      <artifactId>auth-sdk-spring-boot-starter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.alpha</groupId>
+      <artifactId>cache-api</artifactId>
+    </dependency>
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
     </dependency>
   </dependencies>
 </project>

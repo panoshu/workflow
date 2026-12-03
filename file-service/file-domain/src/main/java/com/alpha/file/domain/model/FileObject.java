@@ -175,17 +175,55 @@ public class FileObject extends AggregateRoot<FileId> {
         errorReportFileId, errorCount > 0, totalRows, errorCount));
   }
 
-  public String storageKey() { return storageKey; }
-  public String originalFilename() { return originalFilename; }
-  public String contentType() { return contentType; }
-  public long size() { return size; }
-  public String sha256() { return sha256; }
-  public FileUsage usage() { return usage; }
-  public String bizType() { return bizType; }
-  public Map<String, String> bizContext() { return bizContext; }
-  public String uploadedBy() { return uploadedBy; }
-  public String parentFileId() { return parentFileId; }
-  public String replacesFileId() { return replacesFileId; }
-  public int versionNo() { return versionNo; }
-  public Instant createdAt() { return createdAt; }
+  public String storageKey() {
+    return storageKey;
+  }
+
+  public String originalFilename() {
+    return originalFilename;
+  }
+
+  public String contentType() {
+    return contentType;
+  }
+
+  public long size() {
+    return size;
+  }
+
+  public String sha256() {
+    return sha256;
+  }
+
+  public FileUsage usage() {
+    return usage;
+  }
+
+  public String bizType() {
+    return bizType;
+  }
+
+  public Map<String, String> bizContext() {
+    return bizContext;
+  }
+
+  public String uploadedBy() {
+    return uploadedBy;
+  }
+
+  public String parentFileId() {
+    return parentFileId;
+  }
+
+  public String replacesFileId() {
+    return replacesFileId;
+  }
+
+  public int versionNo() {
+    return versionNo;
+  }
+
+  public Instant createdAt() {
+    return createdAt;
+  }
 }

@@ -2,19 +2,17 @@ package com.alpha.system.web;
 
 import com.alpha.core.auth.api.AuthContextAccessor;
 import com.alpha.core.auth.api.AuthSessionContext;
+import com.alpha.core.auth.api.ChannelType;
+import com.alpha.core.auth.api.CheckPermission;
 import com.alpha.core.config.api.DictItem;
+import com.alpha.core.exception.BusinessException;
 import com.alpha.core.web.api.ApiResult;
+import com.alpha.core.web.api.WebError;
 import com.alpha.system.api.SystemDtos;
 import com.alpha.system.config.DictConfigAdminService;
 import com.alpha.system.message.SiteMessageService;
 import com.alpha.system.notice.NoticeService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -53,8 +51,10 @@ public class SystemAdminController {
     return ApiResult.success(dictConfigService.getConfig(key));
   }
 
+  @CheckPermission("SYS:CONFIG:WRITE")
   @PostMapping("/config/items")
   public ApiResult<Void> saveConfig(@RequestBody SystemDtos.ConfigItemReq req) {
+    requireHqAdmin();
     dictConfigService.saveConfig(req);
     return ApiResult.success(null);
   }
@@ -64,8 +64,10 @@ public class SystemAdminController {
     return ApiResult.success(dictConfigService.getDict(dictType));
   }
 
+  @CheckPermission("SYS:CONFIG:WRITE")
   @PostMapping("/dicts")
   public ApiResult<Void> saveDict(@RequestBody SystemDtos.DictItemReq req) {
+    requireHqAdmin();
     dictConfigService.saveDict(req);
     return ApiResult.success(null);
   }
@@ -85,8 +87,10 @@ public class SystemAdminController {
     return ApiResult.success(null);
   }
 
+  @CheckPermission("SYS:NOTICE:PUBLISH")
   @PostMapping("/messages/send")
   public ApiResult<String> sendMessage(@RequestBody SystemDtos.SendMessageRequest req) {
+    requireHqAdmin();
     return ApiResult.success(messageService.send(req));
   }
 
@@ -109,9 +113,18 @@ public class SystemAdminController {
     return ApiResult.success(null);
   }
 
+  @CheckPermission("SYS:NOTICE:PUBLISH")
   @PostMapping("/notices")
   public ApiResult<String> publishNotice(@RequestBody SystemDtos.PublishNoticeRequest req) {
+    requireHqAdmin();
     AuthSessionContext ctx = authContext.requireAuthenticated();
     return ApiResult.success(noticeService.publish(req, ctx.auditOperatorId()));
+  }
+
+  private void requireHqAdmin() {
+    AuthSessionContext ctx = authContext.requireAuthenticated();
+    if (ctx.channel() != ChannelType.HQ) {
+      throw new BusinessException(WebError.FORBIDDEN).withContext("reason", "仅总部运营(HQ)渠道允许修改系统配置与发布通知");
+    }
   }
 }

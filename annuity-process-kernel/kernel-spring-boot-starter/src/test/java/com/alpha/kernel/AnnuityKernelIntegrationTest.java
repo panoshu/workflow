@@ -37,10 +37,14 @@ class AnnuityKernelIntegrationTest {
   private static final org.slf4j.Logger log =
       org.slf4j.LoggerFactory.getLogger(AnnuityKernelIntegrationTest.class);
 
-  @Autowired ProcessEngineService engineService;
-  @Autowired com.alpha.core.observability.api.BusinessIdContext businessIdContext;
-  @Autowired JdbcClient jdbcClient;
-  @MockitoBean FileServiceClient fileServiceClient;
+  @Autowired
+  ProcessEngineService engineService;
+  @Autowired
+  com.alpha.core.observability.api.BusinessIdContext businessIdContext;
+  @Autowired
+  JdbcClient jdbcClient;
+  @MockitoBean
+  FileServiceClient fileServiceClient;
 
   @MockitoBean(name = "kernelFileRestClient")
   org.springframework.web.client.RestClient kernelFileRestClient;
@@ -253,7 +257,8 @@ class AnnuityKernelIntegrationTest {
         }
 
         @Override
-        public void archiveMaterials(String acceptanceNo, List<String> materialFileIds) {}
+        public void archiveMaterials(String acceptanceNo, List<String> materialFileIds) {
+        }
       };
     }
 

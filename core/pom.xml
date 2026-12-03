@@ -35,6 +35,7 @@
     <module>auth/auth-sdk-spring-boot-starter</module>
     <module>config/config-api</module>
     <module>config/config-spring-boot-starter</module>
+    <module>captcha/captcha-spring-boot-starter</module>
   </modules>
 
   <dependencyManagement>

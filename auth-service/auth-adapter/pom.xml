@@ -3,10 +3,24 @@
          xmlns="http://maven.apache.org/POM/4.0.0"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
-  <parent><groupId>com.alpha</groupId><artifactId>auth-service</artifactId><version>1.0-SNAPSHOT</version></parent>
+  <parent>
+    <groupId>com.alpha</groupId>
+    <artifactId>auth-service</artifactId>
+    <version>1.0-SNAPSHOT</version>
+  </parent>
   <artifactId>auth-adapter</artifactId>
   <dependencies>
-    <dependency><groupId>com.alpha</groupId><artifactId>auth-application</artifactId></dependency>
-    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+    <dependency>
+      <groupId>com.alpha</groupId>
+      <artifactId>auth-application</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.alpha</groupId>
+      <artifactId>captcha-spring-boot-starter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
   </dependencies>
 </project>

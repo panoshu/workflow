@@ -7,6 +7,7 @@ import com.alpha.auth.application.strategy.QrCodeAuthenticator;
 import com.alpha.auth.domain.model.AuthModels;
 import com.alpha.auth.domain.model.CredentialAuthenticator;
 import com.alpha.auth.domain.model.LoginCheckpoint;
+import com.alpha.auth.domain.service.PlanBizRuleEvaluator;
 import com.alpha.core.auth.api.AuthContextAccessor;
 import com.alpha.core.auth.api.AuthSessionContext;
 import com.alpha.core.auth.api.ChannelType;
@@ -19,14 +20,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * 认证与权限应用服务（核心编排层）：
@@ -48,6 +42,12 @@ public class AuthApplicationService {
   private final List<LoginCheckpoint> checkpoints;
   private final AuthModels.AuthEventPublisherPort eventPublisher;
   private final ObjectMapper objectMapper;
+  private final Map<String, CredentialAuthenticator> authenticatorsByMode;
+  private final PlanBizRuleEvaluator planBizRuleEvaluator = new PlanBizRuleEvaluator();
+  private AuthModels.PasswordEncoderPort passwordEncoder;
+  private LoginFailureLockService loginFailureLockService;
+  private QrTicketService qrTicketService;
+  private AuthModels.PreAuthSessionStorePort preAuthStore;
 
   public AuthApplicationService(
       StpChannelManager channelManager,
@@ -66,11 +66,100 @@ public class AuthApplicationService {
         .toList();
     this.eventPublisher = eventPublisher;
     this.objectMapper = objectMapper;
+    java.util.Map<String, CredentialAuthenticator> byMode = new java.util.LinkedHashMap<>();
+    if (authenticators != null) {
+      for (CredentialAuthenticator a : authenticators) {
+        if (a.modeCode() != null && !a.modeCode().isBlank()) {
+          byMode.put(a.modeCode().toUpperCase(), a);
+        }
+      }
+    }
+    this.authenticatorsByMode = java.util.Collections.unmodifiableMap(byMode);
+  }
+
+  private static boolean isCredentialFailureCode(String code) {
+    return "AUTH_BAD_CRED".equals(code)
+        || "AUTH_SMS_FAILED".equals(code)
+        || "AUTH_UKEY_FAILED".equals(code)
+        || "AUTH_ENT_UKEY_FAILED".equals(code)
+        || "AUTH_UKEY_MOBILE_MISMATCH".equals(code);
+  }
+
+  private static void filterAndAddPermissions(Set<String> target, Set<String> rawPerms, Set<String> planBiz) {
+    if (rawPerms == null) return;
+    for (String p : rawPerms) {
+      String bizPrefix = p.contains(":") ? p.substring(0, p.indexOf(':')) : p;
+      if ("SYS".equals(bizPrefix) || "BRANCH".equals(bizPrefix) || planBiz.contains(bizPrefix)) {
+        target.add(p);
+      }
+    }
+  }
+
+  private static AuthModels.LoginMode parseLoginMode(String raw) {
+    if (raw == null || raw.isBlank()) return null;
+    try {
+      return AuthModels.LoginMode.valueOf(raw.trim().toUpperCase());
+    } catch (IllegalArgumentException customMode) {
+      return null;
+    }
   }
 
   // ======================================================================
   // 一、统一主登录编排（策略核验 -> 检查点插槽 -> 签发正式 Token）
   // ======================================================================
+
+  private static String nonBlank(String... values) {
+    for (String v : values) {
+      if (v != null && !v.isBlank()) return v;
+    }
+    return "";
+  }
+
+  private static String shortId(String prefix) {
+    return prefix + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+  }
+
+  private static ErrorDefinition err(String code, String msg) {
+    return new ErrorDefinition() {
+      @Override
+      public String code() {
+        return code;
+      }
+
+      @Override
+      public String message() {
+        return msg;
+      }
+    };
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setPasswordEncoder(AuthModels.PasswordEncoderPort passwordEncoder) {
+    this.passwordEncoder = passwordEncoder;
+  }
+
+  // ======================================================================
+  // 二、扫码登录二维码生命周期
+  // ======================================================================
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setLoginFailureLockService(LoginFailureLockService loginFailureLockService) {
+    this.loginFailureLockService = loginFailureLockService;
+  }
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setQrTicketService(QrTicketService qrTicketService) {
+    this.qrTicketService = qrTicketService;
+  }
+
+  // ======================================================================
+  // 三、计划切换与网点二次登录（同样复用 CredentialAuthenticator 策略链）
+  // ======================================================================
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setPreAuthStore(AuthModels.PreAuthSessionStorePort preAuthStore) {
+    this.preAuthStore = preAuthStore;
+  }
 
   public AuthDtos.LoginResponse login(AuthDtos.LoginRequest req) {
     String traceId = shortId("LGN");
@@ -78,18 +167,28 @@ public class AuthApplicationService {
     String subjectHint = nonBlank(req.username(), req.mobile(), req.qrTicket());
     String modeLabel = req.loginMode() != null ? req.loginMode() : "AUTO";
 
+    AuthModels.SysUser candidateUser = resolveCandidateUser(req.channel(), req.username(), req.mobile());
     try {
+      if (loginFailureLockService != null) {
+        loginFailureLockService.ensureNotLocked(req.channel(), subjectHint, candidateUser);
+      }
       AuthModels.LoginMode explicitMode = parseLoginMode(req.loginMode());
       CredentialAuthenticator.AuthCommand cmd = new CredentialAuthenticator.AuthCommand(
-          req.channel(), explicitMode, req.username(), req.password(),
-          req.smsCode(), req.ukeySignature(), req.mobile(), req.qrTicket(), true);
+          req.channel(), explicitMode, req.loginMode(), req.username(), req.password(),
+          req.smsCode(), req.ukeySignature(), req.mobile(), req.qrTicket(), true,
+          req.credentials() != null ? req.credentials() : Map.of());
 
       CredentialAuthenticator strategy = resolveAuthenticator(cmd);
       steps.add("[1]匹配凭据策略:" + strategy.getClass().getSimpleName());
 
       CredentialAuthenticator.AuthenticatedPrincipal principal = strategy.authenticate(cmd);
-      modeLabel = principal.mode().name();
+      modeLabel = principal.modeCode() != null && !principal.modeCode().isBlank()
+          ? principal.modeCode()
+          : principal.mode().name();
       AuthModels.SysUser user = principal.user();
+      if (loginFailureLockService != null) {
+        loginFailureLockService.resetOnSuccess(req.channel(), subjectHint);
+      }
       steps.add("[2]凭据核验通过:" + principal.traceDetail() + ",userId=" + user.userId());
 
       AuthModels.CustomerChannelConfig cfg = user.customerCode() != null
@@ -100,7 +199,7 @@ public class AuthApplicationService {
       Set<String> completed = new LinkedHashSet<>();
       for (LoginCheckpoint cp : checkpoints) {
         LoginCheckpoint.CheckpointResult res = cp.evaluate(
-            new LoginCheckpoint.LoginGateContext(req.channel(), user, cfg, false, preAuthToken, completed));
+            new LoginCheckpoint.LoginGateContext(req.channel(), modeLabel, user, cfg, false, preAuthToken, completed));
         if (!res.passed()) {
           steps.add("[3]检查点挂起(" + cp.checkpointCode() + "):" + res.traceNote());
           AuthModels.PreAuthSession preSession = new AuthModels.PreAuthSession(
@@ -122,9 +221,16 @@ public class AuthApplicationService {
           user.customerCode(), steps, "SUCCESS", null);
       return resp;
     } catch (BusinessException ex) {
+      if (loginFailureLockService != null && isCredentialFailureCode(ex.code())) {
+        boolean locked = loginFailureLockService.recordFailure(req.channel(), subjectHint, candidateUser);
+        if (locked) {
+          steps.add("[!]失败次数超限触发数据库用户锁定");
+        }
+      }
       steps.add("[X]认证失败:" + ex.code() + "-" + ex.getMessage());
-      recordLoginAudit(traceId, req.channel(), modeLabel, null, subjectHint,
-          null, steps, "FAILED", ex.getMessage());
+      recordLoginAudit(traceId, req.channel(), modeLabel,
+          candidateUser != null ? candidateUser.userId() : null, subjectHint,
+          candidateUser != null ? candidateUser.customerCode() : null, steps, "FAILED", ex.getMessage());
       throw ex;
     }
   }
@@ -166,6 +272,10 @@ public class AuthApplicationService {
         user.customerCode(), steps, "SUCCESS", null);
     return resp;
   }
+
+  // ======================================================================
+  // 四、权限计算、代办授权与治理管理（全量变更流水审计）
+  // ======================================================================
 
   /**
    * 外部人脸识别系统回调通知接口：校验通过后更新用户最近人脸验证时间并标记检查点完成。
@@ -210,11 +320,10 @@ public class AuthApplicationService {
         before != null ? before.acceptedAgreementVersion() : null, req.agreementVersion(), "首次登录签署服务协议");
   }
 
-  // ======================================================================
-  // 二、扫码登录二维码生命周期
-  // ======================================================================
-
   public AuthDtos.QrTicketResponse createQrTicket() {
+    if (qrTicketService != null) {
+      return qrTicketService.createTicket();
+    }
     String ticket = shortId("QR");
     AuthModels.QrTicketState state = new AuthModels.QrTicketState(ticket, "PENDING", null, Instant.now());
     saveJson(QrCodeAuthenticator.QR_CACHE_PREFIX + ticket, state, 300L);
@@ -222,6 +331,9 @@ public class AuthApplicationService {
   }
 
   public AuthDtos.QrTicketResponse confirmQrTicket(AuthDtos.QrConfirmRequest req) {
+    if (qrTicketService != null) {
+      return qrTicketService.confirmTicket(req, ChannelType.INTERNET);
+    }
     String key = QrCodeAuthenticator.QR_CACHE_PREFIX + req.qrTicket();
     AuthModels.QrTicketState existingQr = readJson(key, AuthModels.QrTicketState.class);
     if (existingQr == null) {
@@ -236,10 +348,6 @@ public class AuthApplicationService {
     log.info("扫码登录确认成功: qrTicket={}, userId={}", req.qrTicket(), user.userId());
     return new AuthDtos.QrTicketResponse(req.qrTicket(), null, "CONFIRMED");
   }
-
-  // ======================================================================
-  // 三、计划切换与网点二次登录（同样复用 CredentialAuthenticator 策略链）
-  // ======================================================================
 
   public AuthDtos.LoginResponse switchPlan(ChannelType channel, String planCode) {
     StpLogic logic = channelManager.logic(channel);
@@ -260,10 +368,13 @@ public class AuthApplicationService {
         .map(AuthDtos.PlanOption::planCode)
         .toList();
 
+    Set<String> eligibleBiz = computePlanEligibleBizTypes(target.planCode());
     AuthSessionContext updated = new AuthSessionContext(
         channel, cur.loginUserId(),
         channel == ChannelType.HQ ? cur.loginUserId() : cur.operatorId(),
-        cur.tellerId(), planCode, delegatedPlans, cur.secondaryExpiresAt());
+        cur.tellerId(), planCode, delegatedPlans, cur.secondaryExpiresAt(),
+        target.customerCode(), target.productCode(), target.operationMode(),
+        target.accountManagerCode(), target.delegated(), target.delegatedFromPlan(), eligibleBiz);
     logic.getTokenSession().set(StpChannelManager.SESSION_KEY_CONTEXT, updated);
 
     log.info("切换当前办理计划: channel={}, userId={}, activePlan={}", channel, cur.loginUserId(), planCode);
@@ -295,8 +406,9 @@ public class AuthApplicationService {
     try {
       AuthModels.LoginMode explicitMode = parseLoginMode(req.loginMode());
       CredentialAuthenticator.AuthCommand cmd = new CredentialAuthenticator.AuthCommand(
-          ChannelType.INTERNET, explicitMode, req.operatorUsername(), req.password(),
-          req.smsCode(), req.ukeySignature(), req.mobile(), req.qrTicket(), false);
+          ChannelType.INTERNET, explicitMode, req.loginMode(), req.operatorUsername(), req.password(),
+          req.smsCode(), req.ukeySignature(), req.mobile(), req.qrTicket(), false,
+          req.credentials() != null ? req.credentials() : Map.of());
 
       CredentialAuthenticator strategy = resolveAuthenticator(cmd);
       steps.add("[1]二次认证匹配策略:" + strategy.getClass().getSimpleName());
@@ -320,9 +432,12 @@ public class AuthApplicationService {
           .findFirst()
           .orElseThrow(() -> new BusinessException(err("AUTH_PLAN_FORBIDDEN", "经办人无权操作指定计划")));
 
+      Set<String> eligibleBiz = computePlanEligibleBizTypes(target.planCode());
       AuthSessionContext delegated = new AuthSessionContext(
           ChannelType.BRANCH, cur.loginUserId(), operator.userId(), cur.tellerId(),
-          target.planCode(), List.of(), Instant.now().plusSeconds(900));
+          target.planCode(), List.of(), Instant.now().plusSeconds(900),
+          target.customerCode(), target.productCode(), target.operationMode(),
+          target.accountManagerCode(), target.delegated(), target.delegatedFromPlan(), eligibleBiz);
       branchLogic.getTokenSession().set(StpChannelManager.SESSION_KEY_CONTEXT, delegated);
       steps.add("[4]写入网点双审计会话:tellerId=" + cur.tellerId() + ",lockedPlan=" + target.planCode());
 
@@ -337,30 +452,10 @@ public class AuthApplicationService {
     }
   }
 
-  // ======================================================================
-  // 四、权限计算、代办授权与治理管理（全量变更流水审计）
-  // ======================================================================
-
   public Set<String> computePlanEligibleBizTypes(String planCode) {
     AuthModels.PlanMetadata plan = repo.findPlan(planCode);
     if (plan == null) return Set.of();
-
-    Set<String> allowed = new HashSet<>(Set.of("ANNUITY_ENROLL", "ANNUITY_PAY", "ANNUITY_TRANSFER"));
-    for (AuthModels.PlanBizRule rule : repo.findAllPlanBizRules()) {
-      boolean matched = switch (rule.matchDimension()) {
-        case "OPERATION_MODE" -> plan.operationMode().equals(rule.matchValue());
-        case "ACCOUNT_MANAGER" -> plan.accountManagerCode().equals(rule.matchValue());
-        case "PRODUCT" -> plan.productCode() != null && plan.productCode().equals(rule.matchValue());
-        case "CUSTOMER" -> plan.customerCode().equals(rule.matchValue());
-        case "PLAN_OVERRIDE" -> plan.planCode().equals(rule.matchValue());
-        default -> false;
-      };
-      if (matched) {
-        if (rule.allowBizTypes() != null) allowed.addAll(rule.allowBizTypes());
-        if (rule.denyBizTypes() != null) allowed.removeAll(rule.denyBizTypes());
-      }
-    }
-    return Set.copyOf(allowed);
+    return planBizRuleEvaluator.evaluate(plan, repo.findAllPlanBizRules());
   }
 
   public AuthDtos.DelegationCheckResponse checkDelegation(
@@ -408,7 +503,7 @@ public class AuthApplicationService {
     String role = (req.roleCode() == null || req.roleCode().isBlank()) ? "ROLE_OP" : req.roleCode();
     List<String> plans = req.planCodes() == null ? List.of() : req.planCodes();
     AuthModels.SysUser user = new AuthModels.SysUser(
-        userId, req.username(), req.password(), ChannelType.INTERNET,
+        userId, req.username(), passwordEncoder != null ? passwordEncoder.encode(req.password()) : req.password(), ChannelType.INTERNET,
         req.customerCode(), req.mobile(), true,
         existing != null ? existing.lastFaceVerifiedAt() : Instant.now());
     repo.saveUserAndPlanRoles(user, plans, role);
@@ -416,6 +511,10 @@ public class AuthApplicationService {
         currentOperator(), existing, Map.of("username", req.username(), "plans", plans, "role", role), "新增/更新企业经办人");
     return new AuthDtos.CreateOperatorResponse(userId, req.username(), req.customerCode(), plans);
   }
+
+  // ======================================================================
+  // 五、内部编排与审计辅助方法
+  // ======================================================================
 
   public void updateUserStatus(String userId, AuthDtos.UserStatusUpdateRequest req) {
     AuthModels.SysUser before = repo.findUserById(userId);
@@ -475,15 +574,32 @@ public class AuthApplicationService {
         .toList();
   }
 
-  // ======================================================================
-  // 五、内部编排与审计辅助方法
-  // ======================================================================
-
   private CredentialAuthenticator resolveAuthenticator(CredentialAuthenticator.AuthCommand cmd) {
+    String modeCode = cmd.effectiveModeCode();
+    if (modeCode != null && !modeCode.isBlank()) {
+      CredentialAuthenticator exact = authenticatorsByMode.get(modeCode);
+      if (exact != null) {
+        return exact;
+      }
+    }
     return authenticators.stream()
         .filter(a -> a.supports(cmd))
         .findFirst()
         .orElseThrow(() -> new BusinessException(err("AUTH_UNSUPPORTED_MODE", "不支持的登录凭据方式")));
+  }
+
+  private AuthModels.SysUser resolveCandidateUser(
+      ChannelType channel, String username, String mobile) {
+    if (channel == null) {
+      return null;
+    }
+    if (username != null && !username.isBlank()) {
+      return repo.findUserByUsernameAndChannel(username, channel);
+    }
+    if (mobile != null && !mobile.isBlank()) {
+      return repo.findUserByMobileAndChannel(mobile, channel);
+    }
+    return null;
   }
 
   private AuthDtos.LoginResponse issueOfficialSession(
@@ -559,21 +675,21 @@ public class AuthApplicationService {
       ChannelType channel, StpLogic logic, String effectiveUserId,
       AuthDtos.PlanOption activePlan, List<AuthDtos.PlanOption> plans) {
     Set<String> perms = new LinkedHashSet<>();
+    Set<String> planBiz = activePlan != null ? computePlanEligibleBizTypes(activePlan.planCode()) : Set.of();
     if (activePlan != null) {
-      Set<String> planBiz = computePlanEligibleBizTypes(activePlan.planCode());
-      if (channel == ChannelType.HQ) {
-        planBiz.forEach(b -> perms.add(b + ":*"));
-      } else {
-        for (String p : repo.findUserPermissionsOnPlan(effectiveUserId, activePlan.planCode())) {
-          String bizPrefix = p.contains(":") ? p.substring(0, p.indexOf(':')) : p;
-          if ("SYS".equals(bizPrefix) || planBiz.contains(bizPrefix)) {
-            perms.add(p);
-          }
-        }
-      }
+      filterAndAddPermissions(perms, repo.findUserPermissionsOnPlan(effectiveUserId, activePlan.planCode()), planBiz);
     }
     if (channel != ChannelType.INTERNET) {
-      perms.addAll(repo.findUserPermissionsOnPlan(effectiveUserId, "GLOBAL"));
+      Set<String> globalPerms = repo.findUserPermissionsOnPlan(effectiveUserId, "GLOBAL");
+      if (activePlan != null) {
+        filterAndAddPermissions(perms, globalPerms, planBiz);
+      } else {
+        perms.addAll(globalPerms);
+      }
+    }
+    // 将当前会话生效权限码同步写入 Sa-Token TokenSession，供各微服务 AlphaStpInterface / @CheckPermission 实时校验
+    if (logic.getTokenSession() != null) {
+      logic.getTokenSession().set(StpChannelManager.SESSION_KEY_PERMISSIONS, new LinkedHashSet<>(perms));
     }
 
     String opMode = activePlan != null ? activePlan.operationMode() : null;
@@ -647,30 +763,10 @@ public class AuthApplicationService {
 
   private String toJsonQuiet(Object o) {
     if (o == null) return null;
-    try { return objectMapper.writeValueAsString(o); }
-    catch (Exception e) { return String.valueOf(o); }
-  }
-
-  private static AuthModels.LoginMode parseLoginMode(String raw) {
-    if (raw == null || raw.isBlank()) return null;
-    return AuthModels.LoginMode.valueOf(raw.trim().toUpperCase());
-  }
-
-  private static String nonBlank(String... values) {
-    for (String v : values) {
-      if (v != null && !v.isBlank()) return v;
+    try {
+      return objectMapper.writeValueAsString(o);
+    } catch (Exception e) {
+      return String.valueOf(o);
     }
-    return "";
-  }
-
-  private static String shortId(String prefix) {
-    return prefix + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
-  }
-
-  private static ErrorDefinition err(String code, String msg) {
-    return new ErrorDefinition() {
-      @Override public String code() { return code; }
-      @Override public String message() { return msg; }
-    };
   }
 }

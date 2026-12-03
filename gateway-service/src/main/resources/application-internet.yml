@@ -1,0 +1,59 @@
+server:
+  port: 58080
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: auth-service
+              uri: lb://auth-service
+              predicates:
+                - Path=/api/v1/auth/**
+
+            - id: file-service-public
+              uri: lb://file-service
+              predicates:
+                - Path=/public/v1/files/**
+
+            - id: internet-bff
+              uri: lb://internet-bff
+              predicates:
+                - Path=/api/v1/bff/internet/**
+
+            - id: system-service-read
+              uri: lb://system-service
+              predicates:
+                - Path=/api/v1/system/messages/**,/api/v1/system/notices/**,/api/v1/system/verify-codes/send
+
+            - id: demo-app
+              uri: lb://demo-app
+              predicates:
+                - Path=/api/v1/annuity/batches/**,/api/v1/annuity/applies/**,/api/v1/annuity/files/**
+
+alpha:
+  gateway:
+    default-channel: INTERNET
+    allowed-channels: INTERNET
+    crypto:
+      enabled: true
+      require-digest: true
+      kid: ${GATEWAY_SM2_KID:sm2-2026-v1}
+      # 固定 SM2 公私钥对（生产环境可通过 Nacos 配置中心覆盖，多实例扩容无缝共享同一密钥对）
+      sm2-public-key: ${GATEWAY_SM2_PUBLIC_KEY:MFkwEwYHKoZIzj0CAQYIKoEcz1UBgi0DQgAEJjfLBimNFel0deekCofp5jm+Equ2Q6ezDxWjy7T1XmUu9/ixZGsZCJ/7FpaVXos4PVhY2/ZlfXQI4C4f+UggHw==}
+      sm2-private-key: ${GATEWAY_SM2_PRIVATE_KEY:MIGHAgEAMBMGByqGSM49AgEGCCqBHM9VAYItBG0wawIBAQQg71aCBIavJRt36FToo9MjIDUnm/4irXZUKmc67nXKgRahRANCAAQmN8sGKY0V6XR156QKh+nmOb4Sq7ZDp7MPFaPLtPVeZS73+LFkaxkIn/sWlpVeizg9WFjb9mV9dAjgLh/5SCAf}
+      exclude-paths:
+        - /public/v1/crypto/**
+        - /public/v1/files/**
+        - /actuator/**
+      rules:
+        - path: /api/v1/auth/login
+          encrypt: true
+          digest: true
+        - path: /api/v1/system/verify-codes/send
+          encrypt: true
+          digest: true
+        - path: /api/v1/bff/internet/**
+          encrypt: true
+          digest: true

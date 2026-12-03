@@ -9,6 +9,16 @@ import java.util.Optional;
  */
 public interface SiteMessageEventTranslator {
 
+  /**
+   * 是否支持翻译该事件类型
+   */
+  boolean supports(String eventType);
+
+  /**
+   * 将事件载荷翻译为站内信草稿；无需发送时返回 Optional.empty()
+   */
+  Optional<SiteMessageDraft> translate(String eventType, JsonNode payload);
+
   record SiteMessageDraft(
       String recipientUserId,
       String channel,
@@ -16,11 +26,6 @@ public interface SiteMessageEventTranslator {
       String title,
       String content,
       String bizRefId
-  ) {}
-
-  /** 是否支持翻译该事件类型 */
-  boolean supports(String eventType);
-
-  /** 将事件载荷翻译为站内信草稿；无需发送时返回 Optional.empty() */
-  Optional<SiteMessageDraft> translate(String eventType, JsonNode payload);
+  ) {
+  }
 }

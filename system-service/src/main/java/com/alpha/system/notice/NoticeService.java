@@ -26,19 +26,23 @@ public class NoticeService {
     this.matchers = matchers;
   }
 
+  private static String nonBlank(String v, String fallback) {
+    return (v == null || v.isBlank()) ? fallback : v;
+  }
+
   public List<SystemDtos.NoticeView> pendingNotices(
       String userId, String channel, String operationMode, String planCode) {
     List<SystemDtos.NoticeView> candidates = jdbc.sql("""
-        SELECT n.notice_id, n.title, n.content, n.target_channel, n.target_operation_mode,
-               n.target_plan_code, n.force_ack, n.created_at
-        FROM sys_notice n
-        WHERE n.enabled = TRUE
-          AND NOT EXISTS (
-            SELECT 1 FROM sys_notice_ack a
-            WHERE a.notice_id = n.notice_id AND a.user_id = :uid
-          )
-        ORDER BY n.created_at DESC
-        """)
+            SELECT n.notice_id, n.title, n.content, n.target_channel, n.target_operation_mode,
+                   n.target_plan_code, n.force_ack, n.created_at
+            FROM sys_notice n
+            WHERE n.enabled = TRUE
+              AND NOT EXISTS (
+                SELECT 1 FROM sys_notice_ack a
+                WHERE a.notice_id = n.notice_id AND a.user_id = :uid
+              )
+            ORDER BY n.created_at DESC
+            """)
         .param("uid", userId)
         .query((rs, row) -> new SystemDtos.NoticeView(
             rs.getString("notice_id"),
@@ -60,9 +64,9 @@ public class NoticeService {
 
   public void acknowledge(String noticeId, String userId) {
     jdbc.sql("""
-        INSERT IGNORE INTO sys_notice_ack (notice_id, user_id)
-        VALUES (:nid, :uid)
-        """)
+            INSERT IGNORE INTO sys_notice_ack (notice_id, user_id)
+            VALUES (:nid, :uid)
+            """)
         .param("nid", noticeId)
         .param("uid", userId)
         .update();
@@ -72,10 +76,10 @@ public class NoticeService {
   public String publish(SystemDtos.PublishNoticeRequest req, String operatorId) {
     String id = "NTC-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
     jdbc.sql("""
-        INSERT INTO sys_notice
-          (notice_id, title, content, target_channel, target_operation_mode, target_plan_code, force_ack, enabled, created_by)
-        VALUES (:id, :t, :c, :ch, :om, :pc, :fa, TRUE, :op)
-        """)
+            INSERT INTO sys_notice
+              (notice_id, title, content, target_channel, target_operation_mode, target_plan_code, force_ack, enabled, created_by)
+            VALUES (:id, :t, :c, :ch, :om, :pc, :fa, TRUE, :op)
+            """)
         .param("id", id)
         .param("t", req.title())
         .param("c", req.content())
@@ -88,9 +92,5 @@ public class NoticeService {
     log.info("发布业务公告: noticeId={}, channel={}, forceAck={}, operator={}",
         id, req.targetChannel(), req.forceAck(), operatorId);
     return id;
-  }
-
-  private static String nonBlank(String v, String fallback) {
-    return (v == null || v.isBlank()) ? fallback : v;
   }
 }

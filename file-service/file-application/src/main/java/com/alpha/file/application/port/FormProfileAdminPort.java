@@ -31,13 +31,22 @@ public interface FormProfileAdminPort {
       List<ColumnRule> columns,
       List<CrossFieldRule> crossFieldRules
   ) {
-    public record KvAnchor(String label, String targetField, boolean required) {}
-    public record TableSection(String codeRowAnchor, int headerRowOffset, int dataStartOffset, String endMarkerCol0) {}
-    public record ColumnRule(String code, String targetField, boolean required, String type, Integer maxLength, Double min, Double max, String regex) {}
-    public record CrossFieldRule(String name, String expression, String field, String message) {}
+    public record KvAnchor(String label, String targetField, boolean required) {
+    }
+
+    public record TableSection(String codeRowAnchor, int headerRowOffset, int dataStartOffset, String endMarkerCol0) {
+    }
+
+    public record ColumnRule(String code, String targetField, boolean required, String type, Integer maxLength,
+                             Double min, Double max, String regex) {
+    }
+
+    public record CrossFieldRule(String name, String expression, String field, String message) {
+    }
   }
 
-  record SplitSummary(String splitKey, int rowCount, int errorCount) {}
+  record SplitSummary(String splitKey, int rowCount, int errorCount) {
+  }
 
   record ProfileTestResult(
       String profileKey,
@@ -46,5 +55,6 @@ public interface FormProfileAdminPort {
       int errorCount,
       boolean passed,
       List<SplitSummary> splits
-  ) {}
+  ) {
+  }
 }

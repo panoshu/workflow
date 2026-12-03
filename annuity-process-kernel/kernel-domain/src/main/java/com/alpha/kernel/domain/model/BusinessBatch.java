@@ -4,6 +4,7 @@ import com.alpha.core.domain.entity.AggregateRoot;
 import com.alpha.core.exception.DomainException;
 import com.alpha.kernel.domain.event.KernelEvents;
 import com.alpha.kernel.domain.exception.KernelError;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -181,17 +182,55 @@ public class BusinessBatch extends AggregateRoot<KernelIds.BatchId> {
     registerEvent(new KernelEvents.BatchCancelledEvent(id().value(), Instant.now(), actorId, reason));
   }
 
-  public String bizType() { return bizType; }
-  public String customerCode() { return customerCode; }
-  public String productCode() { return productCode; }
-  public String planCode() { return planCode; }
-  public KernelEnums.OperationMode operationMode() { return operationMode; }
-  public String accountManagerCode() { return accountManagerCode; }
-  public String operatorId() { return operatorId; }
-  public KernelEnums.BatchStatus status() { return status; }
-  public List<String> applyIds() { return List.copyOf(applyIds); }
-  public Set<String> completedApplyIds() { return Set.copyOf(completedApplyIds); }
-  public Set<String> failedApplyIds() { return Set.copyOf(failedApplyIds); }
-  public String cancelReason() { return cancelReason; }
-  public Instant createdAt() { return createdAt; }
+  public String bizType() {
+    return bizType;
+  }
+
+  public String customerCode() {
+    return customerCode;
+  }
+
+  public String productCode() {
+    return productCode;
+  }
+
+  public String planCode() {
+    return planCode;
+  }
+
+  public KernelEnums.OperationMode operationMode() {
+    return operationMode;
+  }
+
+  public String accountManagerCode() {
+    return accountManagerCode;
+  }
+
+  public String operatorId() {
+    return operatorId;
+  }
+
+  public KernelEnums.BatchStatus status() {
+    return status;
+  }
+
+  public List<String> applyIds() {
+    return List.copyOf(applyIds);
+  }
+
+  public Set<String> completedApplyIds() {
+    return Set.copyOf(completedApplyIds);
+  }
+
+  public Set<String> failedApplyIds() {
+    return Set.copyOf(failedApplyIds);
+  }
+
+  public String cancelReason() {
+    return cancelReason;
+  }
+
+  public Instant createdAt() {
+    return createdAt;
+  }
 }

@@ -32,9 +32,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("三渠道权限隔离、运作模式菜单路由、二次登录互踢与业务代办集成测试（MockMvc + H2 + Redis）")
 class AuthServiceIntegrationTest {
 
-  @Autowired MockMvc mockMvc;
-  @Autowired ObjectMapper objectMapper;
-  @Autowired StpChannelManager channelManager;
+  @Autowired
+  MockMvc mockMvc;
+  @Autowired
+  ObjectMapper objectMapper;
+  @Autowired
+  StpChannelManager channelManager;
 
   @Test
   void shouldIsolateThreeChannelsAndSwitchMenusByOperationMode() throws Exception {

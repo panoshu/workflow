@@ -52,7 +52,8 @@ public class JdbcCachedConfigClient implements ConfigClient {
       }
     });
     try {
-      return objectMapper.readValue(json, new TypeReference<>() {});
+      return objectMapper.readValue(json, new TypeReference<>() {
+      });
     } catch (Exception ex) {
       throw new IllegalStateException(ex);
     }
@@ -61,10 +62,10 @@ public class JdbcCachedConfigClient implements ConfigClient {
   @Override
   public void putConfig(String configKey, String configValue, String description) {
     jdbc.sql("""
-        INSERT INTO sys_config_item (config_key, config_value, description)
-        VALUES (:k, :v, :d)
-        ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), description = VALUES(description)
-        """)
+            INSERT INTO sys_config_item (config_key, config_value, description)
+            VALUES (:k, :v, :d)
+            ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), description = VALUES(description)
+            """)
         .param("k", configKey)
         .param("v", configValue)
         .param("d", description)
@@ -75,10 +76,10 @@ public class JdbcCachedConfigClient implements ConfigClient {
   @Override
   public void putDictItem(String dictType, String itemCode, String itemLabel, int sortOrder, boolean enabled) {
     jdbc.sql("""
-        INSERT INTO sys_dict_item (dict_type, item_code, item_label, sort_order, enabled)
-        VALUES (:t, :c, :l, :s, :e)
-        ON DUPLICATE KEY UPDATE item_label = VALUES(item_label), sort_order = VALUES(sort_order), enabled = VALUES(enabled)
-        """)
+            INSERT INTO sys_dict_item (dict_type, item_code, item_label, sort_order, enabled)
+            VALUES (:t, :c, :l, :s, :e)
+            ON DUPLICATE KEY UPDATE item_label = VALUES(item_label), sort_order = VALUES(sort_order), enabled = VALUES(enabled)
+            """)
         .param("t", dictType)
         .param("c", itemCode)
         .param("l", itemLabel)
@@ -111,11 +112,11 @@ public class JdbcCachedConfigClient implements ConfigClient {
 
   private List<DictItem> loadDictFromDb(String dictType) {
     return jdbc.sql("""
-        SELECT dict_type, item_code, item_label, sort_order, enabled
-        FROM sys_dict_item
-        WHERE dict_type = :t
-        ORDER BY sort_order ASC
-        """)
+            SELECT dict_type, item_code, item_label, sort_order, enabled
+            FROM sys_dict_item
+            WHERE dict_type = :t
+            ORDER BY sort_order ASC
+            """)
         .param("t", dictType)
         .query((rs, n) -> new DictItem(
             rs.getString("dict_type"),

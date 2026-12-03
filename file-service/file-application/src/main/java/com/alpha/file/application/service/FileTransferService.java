@@ -69,7 +69,9 @@ public class FileTransferService {
     this.legacyFormParseService = null;
   }
 
-  /** 兼容既有单元测试的构造器 */
+  /**
+   * 兼容既有单元测试的构造器
+   */
   public FileTransferService(
       IdGenerator idGenerator,
       TransferTokenStore tokenStore,
@@ -224,7 +226,10 @@ public class FileTransferService {
         throw new SystemException(FileError.FILE_UPLOAD_FAILED, ex);
       } finally {
         if (tempFile != null) {
-          try { Files.deleteIfExists(tempFile); } catch (Exception ignored) {}
+          try {
+            Files.deleteIfExists(tempFile);
+          } catch (Exception ignored) {
+          }
         }
       }
     });
@@ -271,7 +276,9 @@ public class FileTransferService {
     }
   }
 
-  /** 基础魔数安全校验：拦截伪造后缀的 Windows PE(MZ) 或 Linux ELF(\x7fELF) 可执行文件 */
+  /**
+   * 基础魔数安全校验：拦截伪造后缀的 Windows PE(MZ) 或 Linux ELF(\x7fELF) 可执行文件
+   */
   private void validateMagicSafety(Path file) throws Exception {
     byte[] head = new byte[4];
     int n;

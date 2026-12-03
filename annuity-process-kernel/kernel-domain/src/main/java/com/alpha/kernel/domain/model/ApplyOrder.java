@@ -4,12 +4,9 @@ import com.alpha.core.domain.entity.AggregateRoot;
 import com.alpha.core.exception.DomainException;
 import com.alpha.kernel.domain.event.KernelEvents;
 import com.alpha.kernel.domain.exception.KernelError;
+
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * 业务受理单聚合根：
@@ -392,22 +389,81 @@ public class ApplyOrder extends AggregateRoot<KernelIds.ApplyId> {
             Instant.now()));
   }
 
-  public String batchId() { return batchId; }
-  public String bizType() { return bizType; }
-  public String customerCode() { return customerCode; }
-  public String productCode() { return productCode; }
-  public String planCode() { return planCode; }
-  public KernelEnums.OperationMode operationMode() { return operationMode; }
-  public String accountManagerCode() { return accountManagerCode; }
-  public String operatorId() { return operatorId; }
-  public List<String> configuredSteps() { return configuredSteps; }
-  public int currentStepIndex() { return currentStepIndex; }
-  public StepExecutionModels.OrderLifecycleStatus status() { return status; }
-  public StepExecutionModels.HumanActionSpec pendingAction() { return pendingAction; }
-  public String waitingEventType() { return waitingEventType; }
-  public String acceptanceNo() { return acceptanceNo; }
-  public Map<String, Object> attributes() { return Collections.unmodifiableMap(attributes); }
-  public List<StepExecutionModels.StepTrail> trails() { return List.copyOf(trails); }
-  public String rejectReason() { return rejectReason; }
-  public Instant createdAt() { return createdAt; }
+  public String batchId() {
+    return batchId;
+  }
+
+  public String bizType() {
+    return bizType;
+  }
+
+  public String customerCode() {
+    return customerCode;
+  }
+
+  public String productCode() {
+    return productCode;
+  }
+
+  public String planCode() {
+    return planCode;
+  }
+
+  public KernelEnums.OperationMode operationMode() {
+    return operationMode;
+  }
+
+  public String accountManagerCode() {
+    return accountManagerCode;
+  }
+
+  public String operatorId() {
+    return operatorId;
+  }
+
+  public List<String> configuredSteps() {
+    return configuredSteps;
+  }
+
+  public int currentStepIndex() {
+    return currentStepIndex;
+  }
+
+  public StepExecutionModels.OrderLifecycleStatus status() {
+    return status;
+  }
+
+  public StepExecutionModels.HumanActionSpec pendingAction() {
+    return pendingAction;
+  }
+
+  public String waitingEventType() {
+    return waitingEventType;
+  }
+
+  public String acceptanceNo() {
+    return acceptanceNo;
+  }
+
+  public void mergeAttributes(Map<String, Object> extra) {
+    if (extra != null && !extra.isEmpty()) {
+      this.attributes.putAll(extra);
+    }
+  }
+
+  public Map<String, Object> attributes() {
+    return Collections.unmodifiableMap(attributes);
+  }
+
+  public List<StepExecutionModels.StepTrail> trails() {
+    return List.copyOf(trails);
+  }
+
+  public String rejectReason() {
+    return rejectReason;
+  }
+
+  public Instant createdAt() {
+    return createdAt;
+  }
 }

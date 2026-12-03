@@ -34,20 +34,20 @@ public class JdbcKernelRepositories
   public void save(BusinessBatch b) {
     jdbc.sql(
             """
-            INSERT INTO annuity_business_batch
-              (batch_id, biz_type, customer_code, product_code, plan_code, operation_mode,
-               account_manager_code, operator_id, status, apply_ids_json, completed_apply_ids_json,
-               failed_apply_ids_json, cancel_reason, created_at)
-            VALUES
-              (:id, :bizType, :customerCode, :productCode, :planCode, :mode,
-               :am, :op, :status, :applyIds, :completedIds, :failedIds, :cancelReason, :ts)
-            ON DUPLICATE KEY UPDATE
-              status = VALUES(status),
-              apply_ids_json = VALUES(apply_ids_json),
-              completed_apply_ids_json = VALUES(completed_apply_ids_json),
-              failed_apply_ids_json = VALUES(failed_apply_ids_json),
-              cancel_reason = VALUES(cancel_reason)
-            """)
+                INSERT INTO annuity_business_batch
+                  (batch_id, biz_type, customer_code, product_code, plan_code, operation_mode,
+                   account_manager_code, operator_id, status, apply_ids_json, completed_apply_ids_json,
+                   failed_apply_ids_json, cancel_reason, created_at)
+                VALUES
+                  (:id, :bizType, :customerCode, :productCode, :planCode, :mode,
+                   :am, :op, :status, :applyIds, :completedIds, :failedIds, :cancelReason, :ts)
+                ON DUPLICATE KEY UPDATE
+                  status = VALUES(status),
+                  apply_ids_json = VALUES(apply_ids_json),
+                  completed_apply_ids_json = VALUES(completed_apply_ids_json),
+                  failed_apply_ids_json = VALUES(failed_apply_ids_json),
+                  cancel_reason = VALUES(cancel_reason)
+                """)
         .param("id", b.id().value())
         .param("bizType", b.bizType())
         .param("customerCode", b.customerCode())
@@ -81,11 +81,14 @@ public class JdbcKernelRepositories
                     rs.getString("account_manager_code"),
                     rs.getString("operator_id"),
                     KernelEnums.BatchStatus.valueOf(rs.getString("status")),
-                    fromJson(rs.getString("apply_ids_json"), new TypeReference<List<String>>() {}),
+                    fromJson(rs.getString("apply_ids_json"), new TypeReference<List<String>>() {
+                    }),
                     fromJson(
-                        rs.getString("completed_apply_ids_json"), new TypeReference<Set<String>>() {}),
+                        rs.getString("completed_apply_ids_json"), new TypeReference<Set<String>>() {
+                        }),
                     fromJson(
-                        rs.getString("failed_apply_ids_json"), new TypeReference<Set<String>>() {}),
+                        rs.getString("failed_apply_ids_json"), new TypeReference<Set<String>>() {
+                        }),
                     rs.getString("cancel_reason"),
                     rs.getTimestamp("created_at").toInstant()))
         .optional();
@@ -95,25 +98,25 @@ public class JdbcKernelRepositories
   public void save(ApplyOrder o) {
     jdbc.sql(
             """
-            INSERT INTO annuity_apply_order
-              (apply_id, batch_id, biz_type, customer_code, product_code, plan_code, operation_mode,
-               account_manager_code, operator_id, configured_steps_json, current_step_index,
-               status, pending_action_json, waiting_event_type, acceptance_no, attributes_json,
-               trails_json, reject_reason, created_at)
-            VALUES
-              (:id, :batchId, :bizType, :customerCode, :productCode, :planCode, :mode,
-               :am, :op, :steps, :stepIdx, :status, :pendingAction, :waitEvent, :accNo, :attrs,
-               :trails, :rej, :ts)
-            ON DUPLICATE KEY UPDATE
-              current_step_index = VALUES(current_step_index),
-              status = VALUES(status),
-              pending_action_json = VALUES(pending_action_json),
-              waiting_event_type = VALUES(waiting_event_type),
-              acceptance_no = VALUES(acceptance_no),
-              attributes_json = VALUES(attributes_json),
-              trails_json = VALUES(trails_json),
-              reject_reason = VALUES(reject_reason)
-            """)
+                INSERT INTO annuity_apply_order
+                  (apply_id, batch_id, biz_type, customer_code, product_code, plan_code, operation_mode,
+                   account_manager_code, operator_id, configured_steps_json, current_step_index,
+                   status, pending_action_json, waiting_event_type, acceptance_no, attributes_json,
+                   trails_json, reject_reason, created_at)
+                VALUES
+                  (:id, :batchId, :bizType, :customerCode, :productCode, :planCode, :mode,
+                   :am, :op, :steps, :stepIdx, :status, :pendingAction, :waitEvent, :accNo, :attrs,
+                   :trails, :rej, :ts)
+                ON DUPLICATE KEY UPDATE
+                  current_step_index = VALUES(current_step_index),
+                  status = VALUES(status),
+                  pending_action_json = VALUES(pending_action_json),
+                  waiting_event_type = VALUES(waiting_event_type),
+                  acceptance_no = VALUES(acceptance_no),
+                  attributes_json = VALUES(attributes_json),
+                  trails_json = VALUES(trails_json),
+                  reject_reason = VALUES(reject_reason)
+                """)
         .param("id", o.id().value())
         .param("batchId", o.batchId())
         .param("bizType", o.bizType())
@@ -157,10 +160,10 @@ public class JdbcKernelRepositories
     Integer cnt =
         jdbc.sql(
                 """
-                SELECT COUNT(*) FROM annuity_apply_order
-                WHERE biz_type = :bizType AND plan_code = :planCode
-                  AND status IN ('RUNNING', 'WAITING_HUMAN', 'WAITING_ASYNC')
-                """)
+                    SELECT COUNT(*) FROM annuity_apply_order
+                    WHERE biz_type = :bizType AND plan_code = :planCode
+                      AND status IN ('RUNNING', 'WAITING_HUMAN', 'WAITING_ASYNC')
+                    """)
             .param("bizType", bizType)
             .param("planCode", planCode)
             .query(Integer.class)
@@ -172,14 +175,15 @@ public class JdbcKernelRepositories
   public void save(ApprovalInstance inst) {
     jdbc.sql(
             """
-            INSERT INTO annuity_approval_instance
-              (approval_id, apply_id, submitter_id, nodes_json, current_node_index, status, actions_json, created_at)
-            VALUES
-              (:id, :applyId, :sub, :nodes, :idx, :status, :actions, :ts)
-            ON DUPLICATE KEY UPDATE
-              current_node_index = VALUES(current_node_index),
-              status = VALUES(status), actions_json = VALUES(actions_json)
-            """)
+                INSERT INTO annuity_approval_instance
+                  (approval_id, apply_id, submitter_id, nodes_json, current_node_index, status, actions_json, created_at)
+                VALUES
+                  (:id, :applyId, :sub, :nodes, :idx, :status, :actions, :ts)
+                ON DUPLICATE KEY UPDATE
+                  nodes_json = VALUES(nodes_json),
+                  current_node_index = VALUES(current_node_index),
+                  status = VALUES(status), actions_json = VALUES(actions_json)
+                """)
         .param("id", inst.id().value())
         .param("applyId", inst.applyId())
         .param("sub", inst.submitterId())
@@ -196,18 +200,39 @@ public class JdbcKernelRepositories
     return jdbc.sql(
             "SELECT * FROM annuity_approval_instance WHERE apply_id = :aid AND status = 'PENDING'")
         .param("aid", applyId)
-        .query(
-            (rs, n) ->
-                ApprovalInstance.reconstitute(
-                    new KernelIds.ApprovalId(rs.getString("approval_id")),
-                    rs.getString("apply_id"),
-                    rs.getString("submitter_id"),
-                    fromJson(rs.getString("nodes_json"), new TypeReference<>() {}),
-                    rs.getInt("current_node_index"),
-                    KernelEnums.ApprovalStatus.valueOf(rs.getString("status")),
-                    fromJson(rs.getString("actions_json"), new TypeReference<>() {}),
-                    rs.getTimestamp("created_at").toInstant()))
+        .query((rs, n) -> mapApproval(rs))
         .optional();
+  }
+
+  @Override
+  public List<ApprovalInstance> findAllByApplyId(String applyId) {
+    return jdbc.sql(
+            "SELECT * FROM annuity_approval_instance WHERE apply_id = :aid ORDER BY created_at ASC")
+        .param("aid", applyId)
+        .query((rs, n) -> mapApproval(rs))
+        .list();
+  }
+
+  @Override
+  public List<ApprovalInstance> findPendingAll() {
+    return jdbc.sql(
+            "SELECT * FROM annuity_approval_instance WHERE status = 'PENDING' ORDER BY created_at ASC")
+        .query((rs, n) -> mapApproval(rs))
+        .list();
+  }
+
+  private ApprovalInstance mapApproval(ResultSet rs) throws SQLException {
+    return ApprovalInstance.reconstitute(
+        new KernelIds.ApprovalId(rs.getString("approval_id")),
+        rs.getString("apply_id"),
+        rs.getString("submitter_id"),
+        fromJson(rs.getString("nodes_json"), new TypeReference<>() {
+        }),
+        rs.getInt("current_node_index"),
+        KernelEnums.ApprovalStatus.valueOf(rs.getString("status")),
+        fromJson(rs.getString("actions_json"), new TypeReference<>() {
+        }),
+        rs.getTimestamp("created_at").toInstant());
   }
 
   private ApplyOrder mapApply(ResultSet rs) throws SQLException {
@@ -215,12 +240,16 @@ public class JdbcKernelRepositories
     StepExecutionModels.HumanActionSpec pendingAction =
         (pendingJson == null || pendingJson.isBlank())
             ? null
-            : fromJson(pendingJson, new TypeReference<>() {});
+            : fromJson(pendingJson, new TypeReference<>() {
+        });
 
-    List<String> steps = fromJson(rs.getString("configured_steps_json"), new TypeReference<>() {});
-    Map<String, Object> attrs = fromJson(rs.getString("attributes_json"), new TypeReference<>() {});
+    List<String> steps = fromJson(rs.getString("configured_steps_json"), new TypeReference<>() {
+    });
+    Map<String, Object> attrs = fromJson(rs.getString("attributes_json"), new TypeReference<>() {
+    });
     List<StepExecutionModels.StepTrail> trails =
-        fromJson(rs.getString("trails_json"), new TypeReference<>() {});
+        fromJson(rs.getString("trails_json"), new TypeReference<>() {
+        });
 
     return ApplyOrder.reconstitute(
         new KernelIds.ApplyId(rs.getString("apply_id")),

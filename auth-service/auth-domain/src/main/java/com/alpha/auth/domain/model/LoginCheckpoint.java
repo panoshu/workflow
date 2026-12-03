@@ -11,38 +11,59 @@ import java.util.Set;
  */
 public interface LoginCheckpoint {
 
-  /** 插槽执行上下文 */
+  /**
+   * 执行顺序，数值越小越先执行
+   */
+  int order();
+
+  /**
+   * 检查点唯一编码（如 FACE_VERIFY / SIGN_AGREEMENT）
+   */
+  String checkpointCode();
+
+  /**
+   * 评估是否放行或挂起
+   */
+  CheckpointResult evaluate(LoginGateContext context);
+
+  /**
+   * 插槽执行上下文（携带 loginMode 以便按认证强度差异化控制检查点）
+   */
   record LoginGateContext(
       ChannelType channel,
+      String loginMode,
       AuthModels.SysUser user,
       AuthModels.CustomerChannelConfig customerConfig,
       boolean secondaryAuth,
       String preAuthToken,
-      Set<String> completedCheckpoints
-  ) {}
+      Set<String> completedCheckpoints) {
 
-  /** 插槽评估结果 */
+    public LoginGateContext(
+        ChannelType channel,
+        AuthModels.SysUser user,
+        AuthModels.CustomerChannelConfig customerConfig,
+        boolean secondaryAuth,
+        String preAuthToken,
+        Set<String> completedCheckpoints) {
+      this(channel, null, user, customerConfig, secondaryAuth, preAuthToken, completedCheckpoints);
+    }
+  }
+
+  /**
+   * 插槽评估结果
+   */
   record CheckpointResult(
       boolean passed,
       String challengeType,
       Map<String, Object> challengeData,
-      String traceNote
-  ) {
+      String traceNote) {
     public static CheckpointResult ok(String traceNote) {
       return new CheckpointResult(true, null, Map.of(), traceNote);
     }
 
-    public static CheckpointResult challenge(String challengeType, Map<String, Object> challengeData, String traceNote) {
+    public static CheckpointResult challenge(
+        String challengeType, Map<String, Object> challengeData, String traceNote) {
       return new CheckpointResult(false, challengeType, challengeData, traceNote);
     }
   }
-
-  /** 执行顺序，数值越小越先执行 */
-  int order();
-
-  /** 检查点唯一编码（如 FACE_VERIFY / SIGN_AGREEMENT） */
-  String checkpointCode();
-
-  /** 评估是否放行或挂起 */
-  CheckpointResult evaluate(LoginGateContext context);
 }

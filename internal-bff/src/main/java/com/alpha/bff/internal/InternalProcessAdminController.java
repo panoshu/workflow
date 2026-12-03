@@ -8,14 +8,7 @@ import com.alpha.core.exception.ErrorDefinition;
 import com.alpha.core.web.api.ApiResult;
 import com.alpha.file.api.client.FormProfileClient;
 import com.alpha.kernel.application.client.AnnuityProcessClient;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
@@ -38,6 +31,20 @@ public class InternalProcessAdminController {
     this.authContext = authContext;
     this.annuityClient = annuityClient;
     this.formProfileClient = formProfileClient;
+  }
+
+  private static ErrorDefinition err(String code, String msg) {
+    return new ErrorDefinition() {
+      @Override
+      public String code() {
+        return code;
+      }
+
+      @Override
+      public String message() {
+        return msg;
+      }
+    };
   }
 
   @GetMapping("/process-profiles")
@@ -93,12 +100,5 @@ public class InternalProcessAdminController {
     if (ctx.channel() != ChannelType.HQ) {
       throw new BusinessException(err("BFF_HQ_ONLY", "仅总部运营人员允许管理流程与表单配置"));
     }
-  }
-
-  private static ErrorDefinition err(String code, String msg) {
-    return new ErrorDefinition() {
-      @Override public String code() { return code; }
-      @Override public String message() { return msg; }
-    };
   }
 }

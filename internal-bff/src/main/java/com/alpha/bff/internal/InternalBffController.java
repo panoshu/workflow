@@ -38,6 +38,20 @@ public class InternalBffController {
     this.systemClient = systemClient;
   }
 
+  private static ErrorDefinition err(String code, String msg) {
+    return new ErrorDefinition() {
+      @Override
+      public String code() {
+        return code;
+      }
+
+      @Override
+      public String message() {
+        return msg;
+      }
+    };
+  }
+
   @GetMapping("/workspace/summary")
   public ApiResult<Map<String, Object>> workspaceSummary() {
     AuthSessionContext ctx = authContext.requireAuthenticated();
@@ -93,12 +107,5 @@ public class InternalBffController {
     view.put("channelView", ctx.channel() == ChannelType.HQ ? "HQ_OPERATION" : "BRANCH_COUNTER");
     view.put("dualAuditId", ctx.channel() == ChannelType.BRANCH ? ctx.tellerId() + ":" + ctx.operatorId() : ctx.loginUserId());
     return ApiResult.success(view);
-  }
-
-  private static ErrorDefinition err(String code, String msg) {
-    return new ErrorDefinition() {
-      @Override public String code() { return code; }
-      @Override public String message() { return msg; }
-    };
   }
 }

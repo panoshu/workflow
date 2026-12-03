@@ -2,11 +2,7 @@ package com.alpha.file.infrastructure.repository;
 
 import com.alpha.core.exception.SystemException;
 import com.alpha.file.domain.exception.FileError;
-import com.alpha.file.domain.model.FileId;
-import com.alpha.file.domain.model.FileObject;
-import com.alpha.file.domain.model.FileUsage;
-import com.alpha.file.domain.model.FormParseTask;
-import com.alpha.file.domain.model.SplitFileInfo;
+import com.alpha.file.domain.model.*;
 import com.alpha.file.domain.port.FileObjectRepository;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -102,19 +98,19 @@ public class JdbcFileObjectRepository implements FileObjectRepository {
   @Override
   public void saveParseTask(FormParseTask task) {
     jdbcClient.sql("""
-        INSERT INTO file_parse_task
-          (file_id, biz_type, parse_status, total_rows, error_count, split_count,
-           error_report_file_id, error_message, started_at, finished_at)
-        VALUES (:fid, :bt, :st, :tr, :ec, :sc, :errFid, :errMsg, :sa, :fa)
-        ON DUPLICATE KEY UPDATE
-          parse_status = VALUES(parse_status),
-          total_rows = VALUES(total_rows),
-          error_count = VALUES(error_count),
-          split_count = VALUES(split_count),
-          error_report_file_id = VALUES(error_report_file_id),
-          error_message = VALUES(error_message),
-          finished_at = VALUES(finished_at)
-        """)
+            INSERT INTO file_parse_task
+              (file_id, biz_type, parse_status, total_rows, error_count, split_count,
+               error_report_file_id, error_message, started_at, finished_at)
+            VALUES (:fid, :bt, :st, :tr, :ec, :sc, :errFid, :errMsg, :sa, :fa)
+            ON DUPLICATE KEY UPDATE
+              parse_status = VALUES(parse_status),
+              total_rows = VALUES(total_rows),
+              error_count = VALUES(error_count),
+              split_count = VALUES(split_count),
+              error_report_file_id = VALUES(error_report_file_id),
+              error_message = VALUES(error_message),
+              finished_at = VALUES(finished_at)
+            """)
         .param("fid", task.fileId())
         .param("bt", task.bizType())
         .param("st", task.parseStatus())
@@ -133,9 +129,9 @@ public class JdbcFileObjectRepository implements FileObjectRepository {
           .update();
       for (SplitFileInfo s : task.splits()) {
         jdbcClient.sql("""
-            INSERT INTO file_parse_split (source_file_id, split_key, split_file_id, row_count, error_count)
-            VALUES (:src, :sk, :sf, :rc, :ec)
-            """)
+                INSERT INTO file_parse_split (source_file_id, split_key, split_file_id, row_count, error_count)
+                VALUES (:src, :sk, :sf, :rc, :ec)
+                """)
             .param("src", task.fileId())
             .param("sk", s.splitKey())
             .param("sf", s.parsedDataFileId())
@@ -149,19 +145,19 @@ public class JdbcFileObjectRepository implements FileObjectRepository {
   @Override
   public Optional<FormParseTask> findParseTask(String fileId) {
     return jdbcClient.sql("""
-        SELECT file_id, biz_type, parse_status, total_rows, error_count, split_count,
-               error_report_file_id, error_message, started_at, finished_at
-        FROM file_parse_task
-        WHERE file_id = :fid
-        """)
+            SELECT file_id, biz_type, parse_status, total_rows, error_count, split_count,
+                   error_report_file_id, error_message, started_at, finished_at
+            FROM file_parse_task
+            WHERE file_id = :fid
+            """)
         .param("fid", fileId)
         .query((rs, n) -> {
           List<SplitFileInfo> splits = jdbcClient.sql("""
-              SELECT split_key, split_file_id, row_count, error_count
-              FROM file_parse_split
-              WHERE source_file_id = :fid
-              ORDER BY id ASC
-              """)
+                  SELECT split_key, split_file_id, row_count, error_count
+                  FROM file_parse_split
+                  WHERE source_file_id = :fid
+                  ORDER BY id ASC
+                  """)
               .param("fid", fileId)
               .query((srs, sn) -> new SplitFileInfo(
                   srs.getString("split_key"),
@@ -190,9 +186,9 @@ public class JdbcFileObjectRepository implements FileObjectRepository {
   @Override
   public void recordTransferAudit(String fileId, String action, String operatorId, boolean dedupHit) {
     jdbcClient.sql("""
-        INSERT INTO file_transfer_audit (file_id, action, operator_id, dedup_hit)
-        VALUES (:fid, :act, :op, :dedup)
-        """)
+            INSERT INTO file_transfer_audit (file_id, action, operator_id, dedup_hit)
+            VALUES (:fid, :act, :op, :dedup)
+            """)
         .param("fid", fileId)
         .param("act", action)
         .param("op", operatorId)

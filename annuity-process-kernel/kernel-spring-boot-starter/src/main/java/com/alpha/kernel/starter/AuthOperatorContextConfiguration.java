@@ -19,6 +19,13 @@ import org.springframework.context.annotation.Primary;
 @ConditionalOnClass(AuthContextAccessor.class)
 public class AuthOperatorContextConfiguration {
 
+  private static String formatOperator(AuthSessionContext ctx) {
+    if (ctx.channel() == ChannelType.BRANCH && ctx.operatorId() != null) {
+      return ctx.tellerId() + ":" + ctx.operatorId();
+    }
+    return ctx.operatorId() != null ? ctx.operatorId() : ctx.loginUserId();
+  }
+
   @Bean
   @Primary
   @ConditionalOnBean(AuthContextAccessor.class)
@@ -26,12 +33,5 @@ public class AuthOperatorContextConfiguration {
     return () -> authContextAccessor.current()
         .map(ctx -> formatOperator(ctx))
         .orElse("SYSTEM");
-  }
-
-  private static String formatOperator(AuthSessionContext ctx) {
-    if (ctx.channel() == ChannelType.BRANCH && ctx.operatorId() != null) {
-      return ctx.tellerId() + ":" + ctx.operatorId();
-    }
-    return ctx.operatorId() != null ? ctx.operatorId() : ctx.loginUserId();
   }
 }

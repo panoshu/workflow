@@ -32,10 +32,10 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public AuthModels.SysUser findUserByUsernameAndChannel(String username, ChannelType channel) {
     return jdbc.sql("""
-        SELECT user_id, username, password_hash, channel, customer_code, mobile, enabled, last_face_verified_at
-        FROM auth_sys_user
-        WHERE username = :u AND channel = :c
-        """)
+            SELECT user_id, username, password_hash, channel, customer_code, mobile, enabled, last_face_verified_at
+            FROM auth_sys_user
+            WHERE username = :u AND channel = :c
+            """)
         .param("u", username)
         .param("c", channel.name())
         .query((rs, n) -> mapUser(rs))
@@ -46,10 +46,10 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public AuthModels.SysUser findUserByMobileAndChannel(String mobile, ChannelType channel) {
     return jdbc.sql("""
-        SELECT user_id, username, password_hash, channel, customer_code, mobile, enabled, last_face_verified_at
-        FROM auth_sys_user
-        WHERE mobile = :m AND channel = :c
-        """)
+            SELECT user_id, username, password_hash, channel, customer_code, mobile, enabled, last_face_verified_at
+            FROM auth_sys_user
+            WHERE mobile = :m AND channel = :c
+            """)
         .param("m", mobile)
         .param("c", channel.name())
         .query((rs, n) -> mapUser(rs))
@@ -60,10 +60,10 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public AuthModels.SysUser findUserById(String userId) {
     return jdbc.sql("""
-        SELECT user_id, username, password_hash, channel, customer_code, mobile, enabled, last_face_verified_at
-        FROM auth_sys_user
-        WHERE user_id = :uid
-        """)
+            SELECT user_id, username, password_hash, channel, customer_code, mobile, enabled, last_face_verified_at
+            FROM auth_sys_user
+            WHERE user_id = :uid
+            """)
         .param("uid", userId)
         .query((rs, n) -> mapUser(rs))
         .optional()
@@ -73,15 +73,15 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public void saveUserAndPlanRoles(AuthModels.SysUser user, List<String> planCodes, String roleCode) {
     jdbc.sql("""
-        INSERT INTO auth_sys_user
-          (user_id, username, password_hash, channel, customer_code, mobile, enabled, last_face_verified_at)
-        VALUES (:uid, :u, :pw, :ch, :cc, :mob, :en, :fv)
-        ON DUPLICATE KEY UPDATE
-          password_hash = VALUES(password_hash),
-          customer_code = VALUES(customer_code),
-          mobile = VALUES(mobile),
-          enabled = VALUES(enabled)
-        """)
+            INSERT INTO auth_sys_user
+              (user_id, username, password_hash, channel, customer_code, mobile, enabled, last_face_verified_at)
+            VALUES (:uid, :u, :pw, :ch, :cc, :mob, :en, :fv)
+            ON DUPLICATE KEY UPDATE
+              password_hash = VALUES(password_hash),
+              customer_code = VALUES(customer_code),
+              mobile = VALUES(mobile),
+              enabled = VALUES(enabled)
+            """)
         .param("uid", user.userId())
         .param("u", user.username())
         .param("pw", user.passwordHash())
@@ -94,9 +94,9 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
     if (planCodes != null) {
       for (String pc : planCodes) {
         jdbc.sql("""
-            INSERT IGNORE INTO auth_user_plan_role (user_id, plan_code, role_code)
-            VALUES (:uid, :pc, :rc)
-            """)
+                INSERT IGNORE INTO auth_user_plan_role (user_id, plan_code, role_code)
+                VALUES (:uid, :pc, :rc)
+                """)
             .param("uid", user.userId())
             .param("pc", pc)
             .param("rc", roleCode)
@@ -124,11 +124,11 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public AuthModels.CustomerChannelConfig findCustomerConfig(String customerCode) {
     return jdbc.sql("""
-        SELECT customer_code, internet_enabled, branch_enabled, allowed_login_modes_json,
-               accepted_agreement_version, agreement_accepted_by, agreement_accepted_at
-        FROM auth_customer_channel_config
-        WHERE customer_code = :cc
-        """)
+            SELECT customer_code, internet_enabled, branch_enabled, allowed_login_modes_json,
+                   accepted_agreement_version, agreement_accepted_by, agreement_accepted_at
+            FROM auth_customer_channel_config
+            WHERE customer_code = :cc
+            """)
         .param("cc", customerCode)
         .query((rs, n) -> {
           Timestamp ts = rs.getTimestamp("agreement_accepted_at");
@@ -148,15 +148,15 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public void saveCustomerConfig(AuthModels.CustomerChannelConfig cfg) {
     jdbc.sql("""
-        INSERT INTO auth_customer_channel_config
-          (customer_code, internet_enabled, branch_enabled, allowed_login_modes_json,
-           accepted_agreement_version, agreement_accepted_by, agreement_accepted_at)
-        VALUES (:cc, :ie, :be, :modes, :av, :ab, :at)
-        ON DUPLICATE KEY UPDATE
-          internet_enabled = VALUES(internet_enabled),
-          branch_enabled = VALUES(branch_enabled),
-          allowed_login_modes_json = VALUES(allowed_login_modes_json)
-        """)
+            INSERT INTO auth_customer_channel_config
+              (customer_code, internet_enabled, branch_enabled, allowed_login_modes_json,
+               accepted_agreement_version, agreement_accepted_by, agreement_accepted_at)
+            VALUES (:cc, :ie, :be, :modes, :av, :ab, :at)
+            ON DUPLICATE KEY UPDATE
+              internet_enabled = VALUES(internet_enabled),
+              branch_enabled = VALUES(branch_enabled),
+              allowed_login_modes_json = VALUES(allowed_login_modes_json)
+            """)
         .param("cc", cfg.customerCode())
         .param("ie", cfg.internetEnabled())
         .param("be", cfg.branchEnabled())
@@ -170,12 +170,12 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public void updateCustomerAgreement(String customerCode, String version, String userId, Instant acceptedAt) {
     jdbc.sql("""
-        UPDATE auth_customer_channel_config
-        SET accepted_agreement_version = :ver,
-            agreement_accepted_by = :uid,
-            agreement_accepted_at = :ts
-        WHERE customer_code = :cc
-        """)
+            UPDATE auth_customer_channel_config
+            SET accepted_agreement_version = :ver,
+                agreement_accepted_by = :uid,
+                agreement_accepted_at = :ts
+            WHERE customer_code = :cc
+            """)
         .param("ver", version)
         .param("uid", userId)
         .param("ts", Timestamp.from(acceptedAt))
@@ -186,15 +186,15 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public void savePlan(AuthModels.PlanMetadata plan) {
     jdbc.sql("""
-        INSERT INTO auth_plan_metadata (plan_code, plan_name, customer_code, product_code, operation_mode, account_manager_code)
-        VALUES (:pc, :pn, :cc, :prd, :om, :am)
-        ON DUPLICATE KEY UPDATE
-          plan_name = VALUES(plan_name),
-          customer_code = VALUES(customer_code),
-          product_code = VALUES(product_code),
-          operation_mode = VALUES(operation_mode),
-          account_manager_code = VALUES(account_manager_code)
-        """)
+            INSERT INTO auth_plan_metadata (plan_code, plan_name, customer_code, product_code, operation_mode, account_manager_code)
+            VALUES (:pc, :pn, :cc, :prd, :om, :am)
+            ON DUPLICATE KEY UPDATE
+              plan_name = VALUES(plan_name),
+              customer_code = VALUES(customer_code),
+              product_code = VALUES(product_code),
+              operation_mode = VALUES(operation_mode),
+              account_manager_code = VALUES(account_manager_code)
+            """)
         .param("pc", plan.planCode())
         .param("pn", plan.planName())
         .param("cc", plan.customerCode())
@@ -207,9 +207,9 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public AuthModels.PlanMetadata findPlan(String planCode) {
     return jdbc.sql("""
-        SELECT plan_code, plan_name, customer_code, product_code, operation_mode, account_manager_code
-        FROM auth_plan_metadata WHERE plan_code = :pc
-        """)
+            SELECT plan_code, plan_name, customer_code, product_code, operation_mode, account_manager_code
+            FROM auth_plan_metadata WHERE plan_code = :pc
+            """)
         .param("pc", planCode)
         .query((rs, n) -> mapPlan(rs))
         .optional()
@@ -226,11 +226,11 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public List<AuthModels.PlanMetadata> findDirectPlansForUser(String userId) {
     return jdbc.sql("""
-        SELECT DISTINCT p.plan_code, p.plan_name, p.customer_code, p.product_code, p.operation_mode, p.account_manager_code
-        FROM auth_user_plan_role upr
-        JOIN auth_plan_metadata p ON upr.plan_code = p.plan_code
-        WHERE upr.user_id = :uid
-        """)
+            SELECT DISTINCT p.plan_code, p.plan_name, p.customer_code, p.product_code, p.operation_mode, p.account_manager_code
+            FROM auth_user_plan_role upr
+            JOIN auth_plan_metadata p ON upr.plan_code = p.plan_code
+            WHERE upr.user_id = :uid
+            """)
         .param("uid", userId)
         .query((rs, n) -> mapPlan(rs))
         .list();
@@ -239,9 +239,9 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public List<AuthModels.SysMenu> findMenusByChannel(ChannelType channel) {
     return jdbc.sql("""
-        SELECT menu_code, menu_name, path, channel, operation_mode, permission_code, plan_required
-        FROM auth_sys_menu WHERE channel = :c
-        """)
+            SELECT menu_code, menu_name, path, channel, operation_mode, permission_code, plan_required
+            FROM auth_sys_menu WHERE channel = :c
+            """)
         .param("c", channel.name())
         .query((rs, n) -> new AuthModels.SysMenu(
             rs.getString("menu_code"),
@@ -257,11 +257,11 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public Set<String> findUserPermissionsOnPlan(String userId, String planCode) {
     List<String> perms = jdbc.sql("""
-        SELECT DISTINCT rp.permission_code
-        FROM auth_user_plan_role upr
-        JOIN auth_role_permission rp ON upr.role_code = rp.role_code
-        WHERE upr.user_id = :uid AND upr.plan_code = :pc
-        """)
+            SELECT DISTINCT rp.permission_code
+            FROM auth_user_plan_role upr
+            JOIN auth_role_permission rp ON upr.role_code = rp.role_code
+            WHERE upr.user_id = :uid AND upr.plan_code = :pc
+            """)
         .param("uid", userId)
         .param("pc", planCode)
         .query(String.class)
@@ -272,9 +272,9 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public Set<String> findUserRolesOnPlan(String userId, String planCode) {
     List<String> roles = jdbc.sql("""
-        SELECT DISTINCT role_code FROM auth_user_plan_role
-        WHERE user_id = :uid AND plan_code = :pc
-        """)
+            SELECT DISTINCT role_code FROM auth_user_plan_role
+            WHERE user_id = :uid AND plan_code = :pc
+            """)
         .param("uid", userId)
         .param("pc", planCode)
         .query(String.class)
@@ -338,10 +338,10 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public void saveDelegation(AuthModels.BizDelegation d) {
     jdbc.sql("""
-        INSERT INTO auth_biz_delegation
-          (delegation_id, source_plan_code, target_type, target_id, biz_types_json, valid_from, valid_to)
-        VALUES (:id, :src, :tt, :tid, :bt, :vf, :vt)
-        """)
+            INSERT INTO auth_biz_delegation
+              (delegation_id, source_plan_code, target_type, target_id, biz_types_json, valid_from, valid_to)
+            VALUES (:id, :src, :tt, :tid, :bt, :vf, :vt)
+            """)
         .param("id", d.delegationId())
         .param("src", d.sourcePlanCode())
         .param("tt", d.targetType())
@@ -356,12 +356,12 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   public List<AuthModels.BizDelegation> findActiveDelegationsForUser(String userId, String currentPlanCode, Instant now) {
     Timestamp ts = Timestamp.from(now);
     return jdbc.sql("""
-        SELECT delegation_id, source_plan_code, target_type, target_id, biz_types_json, valid_from, valid_to
-        FROM auth_biz_delegation
-        WHERE valid_from <= :now AND valid_to >= :now
-          AND ((target_type = 'USER' AND target_id = :uid)
-               OR (:curPlan IS NOT NULL AND target_type = 'PLAN' AND target_id = :curPlan))
-        """)
+            SELECT delegation_id, source_plan_code, target_type, target_id, biz_types_json, valid_from, valid_to
+            FROM auth_biz_delegation
+            WHERE valid_from <= :now AND valid_to >= :now
+              AND ((target_type = 'USER' AND target_id = :uid)
+                   OR (:curPlan IS NOT NULL AND target_type = 'PLAN' AND target_id = :curPlan))
+            """)
         .param("now", ts)
         .param("uid", userId)
         .param("curPlan", currentPlanCode)
@@ -379,11 +379,11 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public void saveLoginLog(AuthModels.LoginLogRecord r) {
     jdbc.sql("""
-        INSERT INTO auth_login_log
-          (login_trace_id, channel, login_mode, user_id, username_or_mobile, customer_code,
-           step_trace, result_status, failure_reason, occurred_at)
-        VALUES (:tid, :ch, :mode, :uid, :um, :cc, :st, :res, :err, :ts)
-        """)
+            INSERT INTO auth_login_log
+              (login_trace_id, channel, login_mode, user_id, username_or_mobile, customer_code,
+               step_trace, result_status, failure_reason, occurred_at)
+            VALUES (:tid, :ch, :mode, :uid, :um, :cc, :st, :res, :err, :ts)
+            """)
         .param("tid", r.loginTraceId())
         .param("ch", r.channel().name())
         .param("mode", r.loginMode())
@@ -400,12 +400,12 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public List<AuthModels.LoginLogRecord> findRecentLoginLogs(int limit) {
     return jdbc.sql("""
-        SELECT login_trace_id, channel, login_mode, user_id, username_or_mobile, customer_code,
-               step_trace, result_status, failure_reason, occurred_at
-        FROM auth_login_log
-        ORDER BY id DESC
-        LIMIT :lim
-        """)
+            SELECT login_trace_id, channel, login_mode, user_id, username_or_mobile, customer_code,
+                   step_trace, result_status, failure_reason, occurred_at
+            FROM auth_login_log
+            ORDER BY id DESC
+            LIMIT :lim
+            """)
         .param("lim", limit)
         .query((rs, n) -> new AuthModels.LoginLogRecord(
             rs.getString("login_trace_id"),
@@ -424,10 +424,10 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   @Override
   public void saveChangeAudit(AuthModels.ChangeAuditRecord r) {
     jdbc.sql("""
-        INSERT INTO auth_change_audit_log
-          (audit_id, target_type, target_id, action, operator_id, before_json, after_json, remark, occurred_at)
-        VALUES (:aid, :tt, :tid, :act, :op, :bj, :aj, :rmk, :ts)
-        """)
+            INSERT INTO auth_change_audit_log
+              (audit_id, target_type, target_id, action, operator_id, before_json, after_json, remark, occurred_at)
+            VALUES (:aid, :tt, :tid, :act, :op, :bj, :aj, :rmk, :ts)
+            """)
         .param("aid", r.auditId())
         .param("tt", r.targetType())
         .param("tid", r.targetId())
@@ -450,15 +450,15 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
       spec = spec.param("tt", targetType);
     }
     return spec.query((rs, n) -> new AuthModels.ChangeAuditRecord(
-        rs.getString("audit_id"),
-        rs.getString("target_type"),
-        rs.getString("target_id"),
-        rs.getString("action"),
-        rs.getString("operator_id"),
-        rs.getString("before_json"),
-        rs.getString("after_json"),
-        rs.getString("remark"),
-        rs.getTimestamp("occurred_at").toInstant()))
+            rs.getString("audit_id"),
+            rs.getString("target_type"),
+            rs.getString("target_id"),
+            rs.getString("action"),
+            rs.getString("operator_id"),
+            rs.getString("before_json"),
+            rs.getString("after_json"),
+            rs.getString("remark"),
+            rs.getTimestamp("occurred_at").toInstant()))
         .list();
   }
 
@@ -486,13 +486,20 @@ public class JdbcAuthRepository implements AuthModels.AuthRepository {
   }
 
   private String toJson(Object o) {
-    try { return objectMapper.writeValueAsString(o); }
-    catch (Exception e) { throw new IllegalStateException(e); }
+    try {
+      return objectMapper.writeValueAsString(o);
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
   }
 
   private Set<String> fromJsonSet(String json) {
     if (json == null || json.isBlank()) return Set.of();
-    try { return objectMapper.readValue(json, new TypeReference<>() {}); }
-    catch (Exception e) { throw new IllegalStateException(e); }
+    try {
+      return objectMapper.readValue(json, new TypeReference<>() {
+      });
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
   }
 }

@@ -23,7 +23,8 @@ import java.util.Map;
 @Component
 public class FileServiceTransferAdapter implements FileTransferPort {
 
-  private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
+  private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {
+  };
 
   private final FileServiceClient fileServiceClient;
   private final RestClient fileServiceRestClient;

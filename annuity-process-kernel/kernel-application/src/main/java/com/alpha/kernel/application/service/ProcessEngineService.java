@@ -9,7 +9,6 @@ import com.alpha.core.observability.api.BusinessIdContext;
 import com.alpha.core.observability.api.WithBusinessId;
 import com.alpha.kernel.application.port.StepUiSchemaPort;
 import com.alpha.kernel.application.profile.ProcessProfile;
-import org.springframework.beans.factory.annotation.Autowired;
 import com.alpha.kernel.domain.exception.KernelError;
 import com.alpha.kernel.domain.model.*;
 import com.alpha.kernel.domain.port.KernelPorts;
@@ -17,6 +16,7 @@ import com.alpha.kernel.domain.service.ProcessOrchestrationDomainService;
 import com.alpha.kernel.domain.spi.ProcessStepHandler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,11 +54,6 @@ public class ProcessEngineService {
   private final Map<String, ProcessStepHandler> handlerRegistry;
   private StepUiSchemaPort stepUiSchemaPort;
 
-  @Autowired(required = false)
-  public void setStepUiSchemaPort(StepUiSchemaPort stepUiSchemaPort) {
-    this.stepUiSchemaPort = stepUiSchemaPort;
-  }
-
   public ProcessEngineService(
       IdGenerator idGenerator,
       BusinessIdContext businessIdContext,
@@ -90,6 +85,11 @@ public class ProcessEngineService {
                     (a, b) -> {
                       throw new IllegalStateException("重复注册的步骤处理器 stepCode=" + a.stepCode());
                     }));
+  }
+
+  @Autowired(required = false)
+  public void setStepUiSchemaPort(StepUiSchemaPort stepUiSchemaPort) {
+    this.stepUiSchemaPort = stepUiSchemaPort;
   }
 
   @Transactional(rollbackFor = Exception.class)
@@ -335,7 +335,7 @@ public class ProcessEngineService {
       log.info(
           "执行流程步骤: applyId={}, stepIndex={}, stepCode={}, triggerMode={}",
           order.id().value(),
-          order.currentStepIndex() + 1  + "/" + order.configuredSteps().size(),
+          order.currentStepIndex() + 1 + "/" + order.configuredSteps().size(),
           stepCode,
           mode);
 
@@ -350,6 +350,10 @@ public class ProcessEngineService {
 
       switch (outcome) {
         case ProcessStepHandler.StepOutcome.Proceed p -> {
+          if (order.status().isTerminal()) {
+            order.mergeAttributes(p.outputs());
+            return;
+          }
           boolean hasNext = order.completeCurrentStepAndAdvance(p.outputs(), actorId);
           if (!hasNext) {
             return;
@@ -368,6 +372,14 @@ public class ProcessEngineService {
         case ProcessStepHandler.StepOutcome.Block b -> {
           order.blockAtCurrentStep(b.blockerMessages(), b.errorFileId(), actorId);
           return;
+        }
+        case ProcessStepHandler.StepOutcome.RollbackToStep r -> {
+          order.rollbackToStepIndex(r.targetStepIndex(), actorId, r.reason());
+          if (r.outputs() != null && !r.outputs().isEmpty()) {
+            order.mergeAttributes(r.outputs());
+          }
+          mode = ProcessStepHandler.TriggerMode.ROLLBACK_LANDED;
+          inputs = Map.of();
         }
       }
     }
@@ -418,9 +430,9 @@ public class ProcessEngineService {
         order.trails(),
         stepUiSchemaPort != null
             ? stepUiSchemaPort.resolveUiSchema(
-                order.bizType(), order.currentStepCode(), order.customerCode(),
-                order.productCode(), order.planCode(), order.operationMode().toString(),
-                order.accountManagerCode(), profile.uiSchema())
+            order.bizType(), order.currentStepCode(), order.customerCode(),
+            order.productCode(), order.planCode(), order.operationMode() != null ? order.operationMode().name() : null,
+            order.accountManagerCode(), profile.uiSchema())
             : profile.uiSchema());
   }
 

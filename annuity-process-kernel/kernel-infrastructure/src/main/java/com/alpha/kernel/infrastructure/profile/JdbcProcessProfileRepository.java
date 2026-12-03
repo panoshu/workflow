@@ -14,12 +14,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -56,9 +51,17 @@ public class JdbcProcessProfileRepository extends YamlProcessProfileRepository {
     this.ownedBizTypes = (ownedBizTypesRaw == null || ownedBizTypesRaw.isBlank())
         ? Set.of()
         : Arrays.stream(ownedBizTypesRaw.split(","))
-            .map(String::trim)
-            .filter(s -> !s.isEmpty())
-            .collect(Collectors.toSet());
+        .map(String::trim)
+        .filter(s -> !s.isEmpty())
+        .collect(Collectors.toSet());
+  }
+
+  private static boolean matches(String ruleVal, String actual) {
+    return ruleVal == null || ruleVal.isBlank() || "*".equals(ruleVal) || ruleVal.equals(actual);
+  }
+
+  private static boolean isSpecific(String v) {
+    return v != null && !v.isBlank() && !"*".equals(v);
   }
 
   @PostConstruct
@@ -71,10 +74,10 @@ public class JdbcProcessProfileRepository extends YamlProcessProfileRepository {
       }
       try {
         jdbc.sql("""
-            INSERT IGNORE INTO t_annuity_process_profile
-              (profile_key, biz_type, owner_service, description, profile_json, enabled)
-            VALUES (:k, :bt, :svc, :d, :json, TRUE)
-            """)
+                INSERT IGNORE INTO t_annuity_process_profile
+                  (profile_key, biz_type, owner_service, description, profile_json, enabled)
+                VALUES (:k, :bt, :svc, :d, :json, TRUE)
+                """)
             .param("k", p.profileKey())
             .param("bt", p.bizType())
             .param("svc", serviceName)
@@ -106,7 +109,9 @@ public class JdbcProcessProfileRepository extends YamlProcessProfileRepository {
         .orElseGet(() -> super.resolve(bizType, customerCode, productCode, planCode, mode, accountManagerCode));
   }
 
-  /** 模拟 6 维匹配（用于配置预览接口，不走兜底写入） */
+  /**
+   * 模拟 6 维匹配（用于配置预览接口，不走兜底写入）
+   */
   public Optional<ProcessProfile> previewMatch(
       String bizType, String customerCode, String productCode,
       String planCode, KernelEnums.OperationMode mode, String accountManagerCode) {
@@ -130,15 +135,15 @@ public class JdbcProcessProfileRepository extends YamlProcessProfileRepository {
       throw new IllegalArgumentException("当前服务(" + serviceName + ")无权管理业务类型: " + profile.bizType());
     }
     jdbc.sql("""
-        INSERT INTO t_annuity_process_profile
-          (profile_key, biz_type, owner_service, description, profile_json, enabled)
-        VALUES (:k, :bt, :svc, :d, :json, TRUE)
-        ON DUPLICATE KEY UPDATE
-          biz_type = VALUES(biz_type),
-          owner_service = VALUES(owner_service),
-          profile_json = VALUES(profile_json),
-          enabled = TRUE
-        """)
+            INSERT INTO t_annuity_process_profile
+              (profile_key, biz_type, owner_service, description, profile_json, enabled)
+            VALUES (:k, :bt, :svc, :d, :json, TRUE)
+            ON DUPLICATE KEY UPDATE
+              biz_type = VALUES(biz_type),
+              owner_service = VALUES(owner_service),
+              profile_json = VALUES(profile_json),
+              enabled = TRUE
+            """)
         .param("k", profile.profileKey())
         .param("bt", profile.bizType())
         .param("svc", serviceName)
@@ -172,10 +177,10 @@ public class JdbcProcessProfileRepository extends YamlProcessProfileRepository {
 
   private List<ProcessProfile> loadOwnedFromDb() {
     List<ProcessProfile> rows = jdbc.sql("""
-        SELECT profile_json FROM t_annuity_process_profile
-        WHERE enabled = TRUE
-        ORDER BY profile_key ASC
-        """)
+            SELECT profile_json FROM t_annuity_process_profile
+            WHERE enabled = TRUE
+            ORDER BY profile_key ASC
+            """)
         .query((rs, n) -> fromJson(rs.getString("profile_json")))
         .list();
     return rows.stream().filter(p -> isOwnedBizType(p.bizType())).toList();
@@ -209,26 +214,28 @@ public class JdbcProcessProfileRepository extends YamlProcessProfileRepository {
     return "ALL:" + serviceName;
   }
 
-  private static boolean matches(String ruleVal, String actual) {
-    return ruleVal == null || ruleVal.isBlank() || "*".equals(ruleVal) || ruleVal.equals(actual);
-  }
-
-  private static boolean isSpecific(String v) {
-    return v != null && !v.isBlank() && !"*".equals(v);
-  }
-
   private String toJson(Object obj) {
-    try { return objectMapper.writeValueAsString(obj); }
-    catch (Exception e) { throw new IllegalStateException(e); }
+    try {
+      return objectMapper.writeValueAsString(obj);
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
   }
 
   private ProcessProfile fromJson(String json) {
-    try { return objectMapper.readValue(json, ProcessProfile.class); }
-    catch (Exception e) { throw new IllegalStateException(e); }
+    try {
+      return objectMapper.readValue(json, ProcessProfile.class);
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
   }
 
   private List<ProcessProfile> fromJsonList(String json) {
-    try { return objectMapper.readValue(json, new TypeReference<>() {}); }
-    catch (Exception e) { throw new IllegalStateException(e); }
+    try {
+      return objectMapper.readValue(json, new TypeReference<>() {
+      });
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
   }
 }

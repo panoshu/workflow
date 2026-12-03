@@ -8,4 +8,5 @@ public record DictItem(
     String itemLabel,
     int sortOrder,
     boolean enabled
-) implements Serializable {}
+) implements Serializable {
+}

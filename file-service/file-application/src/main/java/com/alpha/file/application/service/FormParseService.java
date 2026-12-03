@@ -132,9 +132,13 @@ public class FormParseService {
       if (workDir != null) {
         try (var walk = Files.walk(workDir)) {
           walk.sorted(Comparator.reverseOrder()).forEach(path -> {
-            try { Files.deleteIfExists(path); } catch (Exception ignored) {}
+            try {
+              Files.deleteIfExists(path);
+            } catch (Exception ignored) {
+            }
           });
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
       }
     }
   }

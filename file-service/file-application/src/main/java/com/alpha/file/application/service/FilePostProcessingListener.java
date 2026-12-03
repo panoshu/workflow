@@ -14,8 +14,6 @@ import java.util.List;
 @Component
 public class FilePostProcessingListener {
 
-  public record FileUploadedTxEvent(FileObject fileObject) {}
-
   private final List<FilePostProcessor> processors;
 
   public FilePostProcessingListener(List<FilePostProcessor> processors) {
@@ -30,5 +28,8 @@ public class FilePostProcessingListener {
         processor.process(file);
       }
     }
+  }
+
+  public record FileUploadedTxEvent(FileObject fileObject) {
   }
 }

@@ -11,6 +11,9 @@
   </parent>
   <artifactId>auth-sdk-api</artifactId>
   <dependencies>
-    <dependency><groupId>com.alpha</groupId><artifactId>exception</artifactId></dependency>
+    <dependency>
+      <groupId>com.alpha</groupId>
+      <artifactId>exception</artifactId>
+    </dependency>
   </dependencies>
 </project>

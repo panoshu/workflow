@@ -1,10 +1,6 @@
 package com.alpha.core.auth.api;
 
-import java.lang.annotation.Documented;
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import java.lang.annotation.*;
 
 /**
  * 防交易重放注解：校验请求头 X-Nonce + X-Timestamp，同一 Nonce 在窗口期内仅允许消费一次。

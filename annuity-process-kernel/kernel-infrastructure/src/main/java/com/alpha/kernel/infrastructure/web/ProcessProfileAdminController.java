@@ -4,19 +4,12 @@ import com.alpha.core.exception.BusinessException;
 import com.alpha.core.exception.ErrorDefinition;
 import com.alpha.core.web.api.ApiResult;
 import com.alpha.kernel.application.profile.ProcessProfile;
-import com.alpha.kernel.domain.spi.ProcessStepHandler;
 import com.alpha.kernel.domain.model.KernelEnums;
+import com.alpha.kernel.domain.spi.ProcessStepHandler;
 import com.alpha.kernel.infrastructure.profile.JdbcProcessProfileRepository;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +35,20 @@ public class ProcessProfileAdminController {
     this.registeredStepCodes = stepHandlers.stream()
         .map(ProcessStepHandler::stepCode)
         .collect(Collectors.toSet());
+  }
+
+  private static ErrorDefinition err(String code, String msg) {
+    return new ErrorDefinition() {
+      @Override
+      public String code() {
+        return code;
+      }
+
+      @Override
+      public String message() {
+        return msg;
+      }
+    };
   }
 
   @GetMapping
@@ -110,15 +117,16 @@ public class ProcessProfileAdminController {
   @PostMapping("/preview")
   public ApiResult<PreviewResult> preview(@RequestBody PreviewRequest req) {
     ProcessProfile matched = profileRepository.previewMatch(
-        req.bizType(), req.customerCode(), req.productCode(),
-        req.planCode(), req.operationMode(), req.accountManagerCode())
+            req.bizType(), req.customerCode(), req.productCode(),
+            req.planCode(), req.operationMode(), req.accountManagerCode())
         .orElseThrow(() -> new BusinessException(err("PROFILE_NO_MATCH", "未匹配到适用的流程配置")));
     int score = profileRepository.computeScore(matched);
     return ApiResult.success(new PreviewResult(
         matched.profileKey(), score, matched.steps(), matched.approval(), matched.receiptTemplateCode()));
   }
 
-  public record ValidationResult(boolean valid, List<String> errors, Set<String> registeredSteps) {}
+  public record ValidationResult(boolean valid, List<String> errors, Set<String> registeredSteps) {
+  }
 
   public record PreviewRequest(
       String bizType,
@@ -127,7 +135,8 @@ public class ProcessProfileAdminController {
       String planCode,
       KernelEnums.OperationMode operationMode,
       String accountManagerCode
-  ) {}
+  ) {
+  }
 
   public record PreviewResult(
       String matchedProfileKey,
@@ -135,12 +144,6 @@ public class ProcessProfileAdminController {
       List<String> steps,
       ProcessProfile.ApprovalConfig approval,
       String receiptTemplateCode
-  ) {}
-
-  private static ErrorDefinition err(String code, String msg) {
-    return new ErrorDefinition() {
-      @Override public String code() { return code; }
-      @Override public String message() { return msg; }
-    };
+  ) {
   }
 }

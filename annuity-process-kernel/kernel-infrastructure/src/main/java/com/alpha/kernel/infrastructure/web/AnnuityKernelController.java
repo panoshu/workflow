@@ -1,21 +1,20 @@
 package com.alpha.kernel.infrastructure.web;
 
+import com.alpha.core.captcha.RequireHumanVerify;
 import com.alpha.core.web.api.ApiResult;
+import com.alpha.kernel.application.approval.ApprovalGovernanceService;
+import com.alpha.kernel.application.approval.ApprovalPathPreviewService;
 import com.alpha.kernel.application.port.FileTransferPort;
 import com.alpha.kernel.application.port.OperatorContextPort;
 import com.alpha.kernel.application.service.ProcessEngineService;
 import com.alpha.kernel.application.service.ProcessSnapshot;
 import com.alpha.kernel.domain.model.BusinessBatch;
-import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -37,16 +36,22 @@ public class AnnuityKernelController {
   private final FileTransferPort fileTransferPort;
   private final OperatorContextPort operatorContextPort;
   private final JdbcClient jdbcClient;
+  private final ApprovalPathPreviewService approvalPathPreviewService;
+  private final ApprovalGovernanceService approvalGovernanceService;
 
   public AnnuityKernelController(
       ProcessEngineService engineService,
       FileTransferPort fileTransferPort,
       OperatorContextPort operatorContextPort,
-      JdbcClient jdbcClient) {
+      JdbcClient jdbcClient,
+      ApprovalPathPreviewService approvalPathPreviewService,
+      ApprovalGovernanceService approvalGovernanceService) {
     this.engineService = engineService;
     this.fileTransferPort = fileTransferPort;
     this.operatorContextPort = operatorContextPort;
     this.jdbcClient = jdbcClient;
+    this.approvalPathPreviewService = approvalPathPreviewService;
+    this.approvalGovernanceService = approvalGovernanceService;
   }
 
   // ==================== 1. 批次生命周期接口 ====================
@@ -141,6 +146,7 @@ public class AnnuityKernelController {
 
   // ==================== 3. 通用文件上传/下载一次性 Token 凭证接口 ====================
 
+  @RequireHumanVerify(scene = "FILE_UPLOAD")
   @PostMapping("/files/form-upload-token")
   public ApiResult<FileTransferPort.TransferCredential> issueFormUploadToken(
       @RequestBody AnnuityKernelWebDtos.IssueFormUploadRequest req) {
@@ -152,6 +158,7 @@ public class AnnuityKernelController {
             operatorContextPort.currentOperatorId()));
   }
 
+  @RequireHumanVerify(scene = "FILE_UPLOAD")
   @PostMapping("/files/material-upload-token")
   public ApiResult<FileTransferPort.TransferCredential> issueMaterialUploadToken(
       @RequestBody AnnuityKernelWebDtos.IssueMaterialUploadRequest req) {
@@ -163,10 +170,44 @@ public class AnnuityKernelController {
             req.maxCount()));
   }
 
+  @RequireHumanVerify(scene = "FILE_DOWNLOAD")
   @GetMapping("/files/{fileId}/download-token")
   public ApiResult<FileTransferPort.TransferCredential> issueDownloadToken(
       @PathVariable String fileId) {
     return ApiResult.success(
         fileTransferPort.issueDownloadToken(fileId, operatorContextPort.currentOperatorId()));
+  }
+
+  // ==================== 4. 审批路径预览、运行时进度与总部重算治理接口 ====================
+
+  @PostMapping("/applies/approval-preview")
+  public ApiResult<ApprovalPathPreviewService.ApprovalPathView> previewApprovalPath(
+      @RequestBody AnnuityKernelWebDtos.ApprovalPreviewRequest req) {
+    return ApiResult.success(
+        approvalPathPreviewService.previewBeforeSubmit(
+            new ApprovalPathPreviewService.PreviewRequest(
+                req.bizType(),
+                req.customerCode(),
+                req.productCode(),
+                req.planCode(),
+                req.operationMode(),
+                req.accountManagerCode(),
+                operatorContextPort.currentOperatorId())));
+  }
+
+  @GetMapping("/applies/{applyId}/approval-path")
+  public ApiResult<ApprovalPathPreviewService.ApprovalPathView> getRuntimeApprovalPath(
+      @PathVariable String applyId) {
+    return ApiResult.success(approvalPathPreviewService.getRuntimePathView(applyId));
+  }
+
+  @PostMapping("/applies/{applyId}/approval/reroute")
+  public ApiResult<ApprovalPathPreviewService.ApprovalPathView> rerouteInTransitApproval(
+      @PathVariable String applyId,
+      @RequestBody(required = false) AnnuityKernelWebDtos.RerouteApprovalRequest req) {
+    String reason = req != null ? req.reason() : null;
+    return ApiResult.success(
+        approvalGovernanceService.rerouteInTransitApproval(
+            applyId, operatorContextPort.currentOperatorId(), reason));
   }
 }

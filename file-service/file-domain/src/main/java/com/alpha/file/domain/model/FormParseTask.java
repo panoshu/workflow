@@ -18,4 +18,5 @@ public record FormParseTask(
     Instant startedAt,
     Instant finishedAt,
     List<SplitFileInfo> splits
-) {}
+) {
+}

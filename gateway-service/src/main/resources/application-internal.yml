@@ -1,0 +1,9 @@
+server:
+  port: 58090
+
+alpha:
+  gateway:
+    default-channel: HQ
+    allowed-channels: HQ,BRANCH
+    crypto:
+      enabled: false

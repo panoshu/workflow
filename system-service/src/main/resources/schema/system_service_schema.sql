@@ -47,3 +47,19 @@ VALUES
   ('NOTICE-2026-01', '关于规范企业年金批量表单报送格式的业务公告',
    '请各企业经办人注意：上传员工加入或支付 Excel 表单时，请勿修改第 5 行机读字段编码；单受托计划暂不支持发起受托转移业务。请确认知晓后继续办理。',
    'INTERNET', 'ALL', 'ALL', TRUE, TRUE, 'u-hq-1');
+
+-- 统一多渠道通知投递流水表（站内信/短信/邮件）
+CREATE TABLE IF NOT EXISTS sys_notification_log (
+  id                BIGINT AUTO_INCREMENT PRIMARY KEY,
+  notification_id   VARCHAR(64)  NOT NULL,
+  channel           VARCHAR(32)  NOT NULL,
+  recipient_user_id VARCHAR(64)  NULL,
+  recipient_address VARCHAR(128) NULL,
+  title             VARCHAR(128) NOT NULL,
+  status            VARCHAR(16)  NOT NULL,
+  error_message     VARCHAR(512) NULL,
+  biz_ref_id        VARCHAR(64)  NULL,
+  sent_at           TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  KEY idx_notify_ref (biz_ref_id, sent_at),
+  KEY idx_notify_user (recipient_user_id, sent_at)
+);

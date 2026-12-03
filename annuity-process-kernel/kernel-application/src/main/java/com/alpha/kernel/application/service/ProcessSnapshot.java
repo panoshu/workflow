@@ -1,6 +1,7 @@
 package com.alpha.kernel.application.service;
 
 import com.alpha.kernel.domain.model.StepExecutionModels;
+
 import java.util.List;
 import java.util.Map;
 
@@ -21,4 +22,5 @@ public record ProcessSnapshot(
     String acceptanceNo,
     Map<String, Object> attributes,
     List<StepExecutionModels.StepTrail> trails,
-    Map<String, Object> uiSchema) {}
+    Map<String, Object> uiSchema) {
+}

@@ -25,5 +25,6 @@ public interface FileTransferPort {
   long consumeParsedRecords(String parsedDataFileId, Consumer<Map<String, Object>> rowConsumer);
 
   record TransferCredential(
-      String token, String transferUrl, String fileId, long expireAtEpochSeconds) {}
+      String token, String transferUrl, String fileId, long expireAtEpochSeconds) {
+  }
 }

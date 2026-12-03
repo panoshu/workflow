@@ -2,6 +2,7 @@
 -- Auth Service MySQL 8.4 / H2(MySQL Mode) 初始化脚本
 -- 包含：用户、客户渠道与协议状态、计划元数据、角色权限、菜单、规则、代办、登录与变更审计流水
 -- =====================================================================
+
 CREATE TABLE IF NOT EXISTS auth_sys_user (
   user_id               VARCHAR(64)  NOT NULL PRIMARY KEY,
   username              VARCHAR(64)  NOT NULL,
@@ -24,7 +25,7 @@ CREATE TABLE IF NOT EXISTS auth_customer_channel_config (
   agreement_accepted_by      VARCHAR(64)  NULL,
   agreement_accepted_at      TIMESTAMP(3) NULL
 );
-DROP TABLE IF EXISTS auth_plan_metadata;
+
 CREATE TABLE IF NOT EXISTS auth_plan_metadata (
   plan_code            VARCHAR(64)  NOT NULL PRIMARY KEY,
   plan_name            VARCHAR(128) NOT NULL,
@@ -132,10 +133,25 @@ INSERT IGNORE INTO auth_user_plan_role (user_id, plan_code, role_code) VALUES
   ('u-br-1', 'GLOBAL',    'ROLE_BRANCH_TELLER');
 
 INSERT IGNORE INTO auth_role_permission (role_code, permission_code) VALUES
+  ('ROLE_OP',            'ANNUITY_PAY:VIEW'),
   ('ROLE_OP',            'ANNUITY_PAY:APPLY'),
+  ('ROLE_OP',            'ANNUITY_ENROLL:VIEW'),
   ('ROLE_OP',            'ANNUITY_ENROLL:APPLY'),
+  ('ROLE_AUDITOR',       'ANNUITY_PAY:VIEW'),
+  ('ROLE_AUDITOR',       'ANNUITY_PAY:APPROVE'),
+  ('ROLE_AUDITOR',       'ANNUITY_ENROLL:VIEW'),
+  ('ROLE_AUDITOR',       'ANNUITY_ENROLL:APPROVE'),
   ('ROLE_HQ_ADMIN',      'SYS:CUSTOMER:OPEN'),
+  ('ROLE_HQ_ADMIN',      'SYS:CONFIG:WRITE'),
+  ('ROLE_HQ_ADMIN',      'SYS:NOTICE:PUBLISH'),
+  ('ROLE_HQ_ADMIN',      'SYS:NOTIFY:SEND'),
   ('ROLE_HQ_ADMIN',      'SYS:AUDIT:VIEW'),
+  ('ROLE_HQ_ADMIN',      'ANNUITY_PAY:VIEW'),
+  ('ROLE_HQ_ADMIN',      'ANNUITY_PAY:APPLY'),
+  ('ROLE_HQ_ADMIN',      'ANNUITY_PAY:APPROVE'),
+  ('ROLE_HQ_ADMIN',      'ANNUITY_ENROLL:VIEW'),
+  ('ROLE_HQ_ADMIN',      'ANNUITY_ENROLL:APPLY'),
+  ('ROLE_HQ_ADMIN',      'ANNUITY_ENROLL:APPROVE'),
   ('ROLE_BRANCH_TELLER', 'BRANCH:RECORD:QUERY');
 
 INSERT IGNORE INTO auth_sys_menu VALUES

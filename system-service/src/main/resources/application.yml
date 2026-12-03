@@ -67,8 +67,59 @@ alpha:
         local-limit: 1000
         sync-local: true
         cache-null-value: true
+  notify:
+    mock:
+      enabled: ${NOTIFY_MOCK_ENABLED:true}
+      fixed-code: ${NOTIFY_MOCK_FIXED_CODE:123456}
+    rate-limit:
+      enabled: true
+      limited-channels:
+        - SMS
+        - EMAIL
+      per-minute: 2
+      per-hour: 15
+      per-day: 40
+    verify-scenes:
+      DEFAULT:
+        code-type: NUMERIC
+        length: 6
+        ttl-seconds: 300
+        cooldown-seconds: 60
+        max-verify-attempts: 5
+      LOGIN:
+        code-type: NUMERIC
+        length: 6
+        ttl-seconds: 300
+        cooldown-seconds: 60
+        max-verify-attempts: 5
+      SECONDARY_LOGIN:
+        code-type: NUMERIC
+        length: 6
+        ttl-seconds: 180
+        cooldown-seconds: 60
+        max-verify-attempts: 3
+      HIGH_RISK_BIZ:
+        code-type: ALPHANUMERIC
+        length: 8
+        ttl-seconds: 180
+        cooldown-seconds: 90
+        max-verify-attempts: 3
 
 rocketmq:
   name-server: 127.0.0.1:9876
   consumer:
     group: system-service-consumer
+
+http-exchange:
+  channels:
+    - base-url: ${alpha.external.base-url:http://external-service}
+      clients:
+        - com.alpha.external.api.ExternalNotificationApi
+
+alpha.captcha:
+  enabled: true
+  scenes:
+    SMS_SEND:
+      enabled: true
+      default-type: SLIDER_PUZZLE
+      trigger-mode: ALWAYS

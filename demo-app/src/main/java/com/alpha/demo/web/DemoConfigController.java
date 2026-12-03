@@ -4,12 +4,7 @@ import com.alpha.core.config.api.ConfigClient;
 import com.alpha.core.config.api.DictItem;
 import com.alpha.core.web.api.ApiResult;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -42,5 +37,6 @@ public class DemoConfigController {
     return ApiResult.success(null);
   }
 
-  public record ConfigReq(String key, String value, String description) {}
+  public record ConfigReq(String key, String value, String description) {
+  }
 }

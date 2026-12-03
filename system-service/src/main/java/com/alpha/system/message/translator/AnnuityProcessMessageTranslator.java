@@ -16,8 +16,8 @@ public class AnnuityProcessMessageTranslator implements SiteMessageEventTranslat
   public boolean supports(String eventType) {
     return eventType != null
         && (eventType.contains("ApprovalRejected")
-            || eventType.contains("ApplyAccepted")
-            || eventType.contains("FormParseFailed"));
+        || eventType.contains("ApplyAccepted")
+        || eventType.contains("FormParseFailed"));
   }
 
   @Override

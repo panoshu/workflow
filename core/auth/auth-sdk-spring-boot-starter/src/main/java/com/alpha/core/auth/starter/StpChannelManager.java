@@ -13,7 +13,15 @@ import java.util.Map;
  */
 public class StpChannelManager {
 
+  /**
+   * TokenSession 中存放当前认证上下文（含 activePlanCode、delegatedPlanCodes 等）的 Key
+   */
   public static final String SESSION_KEY_CONTEXT = "ALPHA_AUTH_CTX";
+
+  /**
+   * TokenSession 中存放当前激活计划及 GLOBAL 生效权限码集合的 Key
+   */
+  public static final String SESSION_KEY_PERMISSIONS = "ALPHA_AUTH_PERMS";
 
   private final Map<ChannelType, StpLogic> logics = new EnumMap<>(ChannelType.class);
 
@@ -21,10 +29,6 @@ public class StpChannelManager {
     logics.put(ChannelType.INTERNET, buildLogic(ChannelType.INTERNET, 1800, 900, false));
     logics.put(ChannelType.HQ, buildLogic(ChannelType.HQ, 28800, 3600, true));
     logics.put(ChannelType.BRANCH, buildLogic(ChannelType.BRANCH, 28800, 3600, false));
-  }
-
-  public StpLogic logic(ChannelType channel) {
-    return logics.get(channel);
   }
 
   private static StpLogic buildLogic(
@@ -41,5 +45,9 @@ public class StpChannelManager {
     cfg.setTokenStyle("simple-uuid");
     logic.setConfig(cfg);
     return logic;
+  }
+
+  public StpLogic logic(ChannelType channel) {
+    return logics.get(channel);
   }
 }

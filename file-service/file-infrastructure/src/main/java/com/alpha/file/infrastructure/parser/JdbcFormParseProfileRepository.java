@@ -54,9 +54,9 @@ public class JdbcFormParseProfileRepository extends YamlFormParseProfileReposito
     for (FormParseProfile p : yamlProfiles()) {
       try {
         jdbc.sql("""
-            INSERT IGNORE INTO file_form_parse_profile (profile_key, biz_type, description, profile_json, enabled)
-            VALUES (:k, :bt, :d, :json, TRUE)
-            """)
+                INSERT IGNORE INTO file_form_parse_profile (profile_key, biz_type, description, profile_json, enabled)
+                VALUES (:k, :bt, :d, :json, TRUE)
+                """)
             .param("k", p.profileKey())
             .param("bt", p.bizType())
             .param("d", p.description())
@@ -104,14 +104,14 @@ public class JdbcFormParseProfileRepository extends YamlFormParseProfileReposito
 
   public FormParseProfile save(FormParseProfile profile) {
     jdbc.sql("""
-        INSERT INTO file_form_parse_profile (profile_key, biz_type, description, profile_json, enabled)
-        VALUES (:k, :bt, :d, :json, TRUE)
-        ON DUPLICATE KEY UPDATE
-          biz_type = VALUES(biz_type),
-          description = VALUES(description),
-          profile_json = VALUES(profile_json),
-          enabled = TRUE
-        """)
+            INSERT INTO file_form_parse_profile (profile_key, biz_type, description, profile_json, enabled)
+            VALUES (:k, :bt, :d, :json, TRUE)
+            ON DUPLICATE KEY UPDATE
+              biz_type = VALUES(biz_type),
+              description = VALUES(description),
+              profile_json = VALUES(profile_json),
+              enabled = TRUE
+            """)
         .param("k", profile.profileKey())
         .param("bt", profile.bizType())
         .param("d", profile.description())
@@ -130,10 +130,10 @@ public class JdbcFormParseProfileRepository extends YamlFormParseProfileReposito
 
   private List<FormParseProfile> loadAllFromDb() {
     return jdbc.sql("""
-        SELECT profile_json FROM file_form_parse_profile
-        WHERE enabled = TRUE
-        ORDER BY profile_key ASC
-        """)
+            SELECT profile_json FROM file_form_parse_profile
+            WHERE enabled = TRUE
+            ORDER BY profile_key ASC
+            """)
         .query((rs, n) -> fromJson(rs.getString("profile_json")))
         .list();
   }
@@ -146,22 +146,35 @@ public class JdbcFormParseProfileRepository extends YamlFormParseProfileReposito
   }
 
   private String toJson(FormParseProfile profile) {
-    try { return objectMapper.writeValueAsString(profile); }
-    catch (Exception ex) { throw new SystemException(FileError.SERIALIZATION_FAILED, ex); }
+    try {
+      return objectMapper.writeValueAsString(profile);
+    } catch (Exception ex) {
+      throw new SystemException(FileError.SERIALIZATION_FAILED, ex);
+    }
   }
 
   private String toJsonList(List<FormParseProfile> list) {
-    try { return objectMapper.writeValueAsString(list); }
-    catch (Exception ex) { throw new SystemException(FileError.SERIALIZATION_FAILED, ex); }
+    try {
+      return objectMapper.writeValueAsString(list);
+    } catch (Exception ex) {
+      throw new SystemException(FileError.SERIALIZATION_FAILED, ex);
+    }
   }
 
   private FormParseProfile fromJson(String json) {
-    try { return objectMapper.readValue(json, FormParseProfile.class); }
-    catch (Exception ex) { throw new SystemException(FileError.SERIALIZATION_FAILED, ex); }
+    try {
+      return objectMapper.readValue(json, FormParseProfile.class);
+    } catch (Exception ex) {
+      throw new SystemException(FileError.SERIALIZATION_FAILED, ex);
+    }
   }
 
   private List<FormParseProfile> fromJsonList(String json) {
-    try { return objectMapper.readValue(json, new TypeReference<>() {}); }
-    catch (Exception ex) { throw new SystemException(FileError.SERIALIZATION_FAILED, ex); }
+    try {
+      return objectMapper.readValue(json, new TypeReference<>() {
+      });
+    } catch (Exception ex) {
+      throw new SystemException(FileError.SERIALIZATION_FAILED, ex);
+    }
   }
 }

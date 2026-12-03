@@ -37,7 +37,8 @@ public class DemoAnnuitySpiConfiguration {
       }
 
       @Override
-      public void archiveMaterials(String acceptanceNo, List<String> materialFileIds) {}
+      public void archiveMaterials(String acceptanceNo, List<String> materialFileIds) {
+      }
     };
   }
 

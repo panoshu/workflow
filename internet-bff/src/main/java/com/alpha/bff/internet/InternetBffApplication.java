@@ -23,14 +23,18 @@ public class InternetBffApplication {
     SpringApplication.run(InternetBffApplication.class, args);
   }
 
-  /** 为 @HttpExchange 底层 RestClient 开启 LoadBalancer 服务名解析 */
+  /**
+   * 为 @HttpExchange 底层 RestClient 开启 LoadBalancer 服务名解析
+   */
   @Bean
   @LoadBalanced
   public RestClient.Builder loadBalancedRestClientBuilder() {
     return RestClient.builder();
   }
 
-  /** 自动透传当前请求的三渠道认证头至下游 @HttpExchange 服务 */
+  /**
+   * 自动透传当前请求的三渠道认证头至下游 @HttpExchange 服务
+   */
   @Bean
   public RestClientCustomizer bffHeaderForwardingCustomizer() {
     return builder -> builder.requestInterceptor((request, body, execution) -> {

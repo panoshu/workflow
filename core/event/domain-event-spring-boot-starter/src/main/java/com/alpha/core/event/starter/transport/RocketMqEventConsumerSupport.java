@@ -35,6 +35,7 @@ public class RocketMqEventConsumerSupport {
   private final BusinessIdContext businessIdContext;
   private final OutboxRepository outboxRepository;
   private final TransactionTemplate transactionTemplate;
+
   public RocketMqEventConsumerSupport(
       BusinessIdContext businessIdContext,
       OutboxRepository outboxRepository,
